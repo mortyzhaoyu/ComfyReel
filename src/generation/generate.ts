@@ -2,7 +2,7 @@ import { attachedPrompt } from './attachment'
 import { shotListFrom } from '../tools/video/breakdown'
 import { camerasDeferred, stripCameras, withCameras } from './cameraPresets'
 import { annotated, loadNamed } from '../platform/comfy/api'
-import { customModel, tooManyRefs, type Adapt } from './customWorkflows'
+import { applySteps, customModel, tooManyRefs, type Adapt } from './customWorkflows'
 import { SLOT_MARKERS, type CustomValues } from './customMarkers'
 import { t } from '../platform/i18n'
 import { directionPrompt } from '../direction/direction'
@@ -122,12 +122,16 @@ async function imageGraph(node: NodeOf<'image'>, inputs: Inputs, loras: LoraPick
       image: annotated(source), image2: second && annotated(second), prompt: resolveMentions(inputs.prompt, inputs.names, NATURAL_REFS), width, height, count: settings.count,
     }, (g, markers) => {
       if (extra.length) throw tooManyRefs()
+      applySteps(g, settings.steps)
       chainLoras(g, loras, markers.unet)
     })
   }
   if (action === 'generate') {
     if (source) throw new Error(t('customWorkflows.takesNoImages'))
-    return customModel(model, { prompt: bare(inputs).prompt, width, height, count: settings.count }, (g, markers) => { chainLoras(g, loras, markers.unet) })
+    return customModel(model, { prompt: bare(inputs).prompt, width, height, count: settings.count }, (g, markers) => {
+      applySteps(g, settings.steps)
+      chainLoras(g, loras, markers.unet)
+    })
   }
   if (model === 'z-image-turbo') {
     const { graph: g, id } = await loadNamed('z-image-turbo-t2i.api.json', 'prompt', 'latent', 'sampler', 'save')

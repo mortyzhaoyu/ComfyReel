@@ -1,1 +1,0 @@
-export{n as SubjectPanel}from"./SubjectPanel-Deg6Sita.js";

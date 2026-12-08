@@ -159,6 +159,12 @@ export async function customModel(id: string, values: CustomValues, adapt?: Adap
 
 export const tooManyRefs = () => new Error(t('customWorkflows.tooManyRefs'))
 
+/** Writes the node's Steps value into every node that takes steps, so the picker wins over the value saved in the file. */
+export function applySteps(graph: PromptGraph, steps?: number) {
+  if (!steps) return
+  for (const node of Object.values(graph)) if ('steps' in node.inputs) node.inputs.steps = steps
+}
+
 export function resizeTo(width: number, height: number): Adapt {
   return (graph, _markers, result) => {
     graph.cw_size = { class_type: 'ImageScale', inputs: { image: graph[result].inputs.images, upscale_method: 'lanczos', width, height, crop: 'disabled' } }
