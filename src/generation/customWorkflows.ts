@@ -159,10 +159,12 @@ export async function customModel(id: string, values: CustomValues, adapt?: Adap
 
 export const tooManyRefs = () => new Error(t('customWorkflows.tooManyRefs'))
 
-/** Writes the node's Steps value into every node that takes steps, so the picker wins over the value saved in the file. */
-export function applySteps(graph: PromptGraph, steps?: number) {
+/** Writes the node's Steps value into the @steps node, or into every node that takes steps when the workflow marks none. */
+export function applySteps(graph: PromptGraph, steps?: number, marked?: string) {
   if (!steps) return
-  for (const node of Object.values(graph)) if ('steps' in node.inputs) node.inputs.steps = steps
+  const node = marked && graph[marked]
+  if (node) node.inputs.steps = steps
+  else for (const each of Object.values(graph)) if ('steps' in each.inputs) each.inputs.steps = steps
 }
 
 export function resizeTo(width: number, height: number): Adapt {

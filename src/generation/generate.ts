@@ -122,14 +122,14 @@ async function imageGraph(node: NodeOf<'image'>, inputs: Inputs, loras: LoraPick
       image: annotated(source), image2: second && annotated(second), prompt: resolveMentions(inputs.prompt, inputs.names, NATURAL_REFS), width, height, count: settings.count,
     }, (g, markers) => {
       if (extra.length) throw tooManyRefs()
-      applySteps(g, settings.steps)
+      applySteps(g, settings.steps, markers.steps)
       chainLoras(g, loras, markers.unet)
     })
   }
   if (action === 'generate') {
     if (source) throw new Error(t('customWorkflows.takesNoImages'))
     return customModel(model, { prompt: bare(inputs).prompt, width, height, count: settings.count }, (g, markers) => {
-      applySteps(g, settings.steps)
+      applySteps(g, settings.steps, markers.steps)
       chainLoras(g, loras, markers.unet)
     })
   }

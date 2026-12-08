@@ -5,7 +5,7 @@ export type CustomAction = 'generate' | 'edit' | 'cutout' | 'upscale' | 'erase' 
   | 'videoUpscale' | 'removeObject' | 'removeSubtitles' | 'applyEdit' | 'music' | 'sfx' | 'speech' | 'clone'
 type SlotMarker = 'image' | 'image2' | 'image3' | 'image4' | 'image5' | 'image6' | 'image7' | 'image8' | 'image9' | 'video' | 'video2' | 'video3' | 'audio' | 'audio2' | 'audio3'
 export type Marker = SlotMarker | 'mask' | 'last' | 'prompt' | 'lyrics' | 'size' | 'width' | 'height' | 'count' | 'seconds' | 'frames'
-  | 'pad' | 'layers'
+  | 'pad' | 'layers' | 'steps'
   | 'unet' | 'save'
 
 export type CustomGroup = 'image' | 'tools' | 'video' | 'videoTools' | 'audio'
@@ -14,12 +14,12 @@ interface ActionSpec { id: CustomAction; group: CustomGroup; required: Marker[];
 
 export const CUSTOM_ACTIONS: ActionSpec[] = [
   {
-    id: 'generate', group: 'image', required: ['prompt', 'size'], optional: ['count', 'unet'],
+    id: 'generate', group: 'image', required: ['prompt', 'size'], optional: ['count', 'steps', 'unet'],
     note: 'Text to image: picked as the model of an image node with no image connected. Transparent background and 4K are added after @save, so @save needs an images input. ' +
       'LoRAs picked on the node are chained after @unet, or after the loader at the top of the KSampler model chain when there is no @unet.',
   },
   {
-    id: 'edit', group: 'image', required: ['image', 'prompt'], optional: ['image2', 'size', 'count', 'unet'],
+    id: 'edit', group: 'image', required: ['image', 'prompt'], optional: ['image2', 'size', 'count', 'steps', 'unet'],
     note: 'Picked as the model of an image node with images connected. @image is the first connected image and @image2 the second; ' +
       'a second image given to a workflow with no @image2 is an error, and more than two cannot be used. ' +
       '@prompt receives the instruction, with connected images written as "image 1", "image 2". LoRAs picked on the node are chained after @unet as for generate.',
@@ -123,6 +123,7 @@ const MARKERS: { id: Marker; fill: string }[] = [
   { id: 'frames', fill: 'an Int node or a node with length / frames / frame_count / num_frames: video length in frames' },
   { id: 'pad', fill: 'a node with left, top, right and bottom widgets, e.g. ImagePadForOutpaint: the border in pixels to add around the image' },
   { id: 'layers', fill: 'an Int node or a node with a layers widget: how many layers' },
+  { id: 'steps', fill: 'a sampler with a steps widget, e.g. KSampler: the Steps picked on the node. Without @steps every node that takes steps gets the value' },
   { id: 'unet', fill: 'the node whose first output is the MODEL, e.g. Load Diffusion Model or Load Checkpoint: LoRAs picked on an image or video node are chained after it' },
   { id: 'save', fill: 'the output node (Save Image, Save Video, Save Audio, Preview Image...). Needed only when the workflow has more than one end node' },
 ]
@@ -138,7 +139,7 @@ const TEXT_KEYS = ['text', 'prompt', 'value', 'string', 'tags', 'caption', 'styl
 const LYRICS_KEYS = ['lyrics', 'value', 'text', 'string']
 const NUMBER_KEYS: Partial<Record<Marker, string[]>> = {
   width: ['value', 'width'], height: ['value', 'height'], count: ['value', 'batch_size', 'amount'], seconds: ['value', 'seconds', 'duration', 'max_duration'],
-  frames: ['value', 'length', 'frames', 'frame_count', 'num_frames'], layers: ['value', 'layers'],
+  frames: ['value', 'length', 'frames', 'frame_count', 'num_frames'], layers: ['value', 'layers'], steps: ['value', 'steps'],
 }
 const PADS = ['left', 'top', 'right', 'bottom'] as const
 const NO_LYRICS = '[instrumental]'
@@ -264,7 +265,7 @@ export interface CustomValues extends Partial<Record<SlotMarker, string>> {
 
 export function fillWorkflow(graph: PromptGraph, markers: Markers, values: CustomValues) {
   for (const [marker, id] of Object.entries(markers) as [Marker, string][]) {
-    const value = marker === 'size' || marker === 'save' || marker === 'unet' ? undefined : values[marker]
+    const value = marker === 'size' || marker === 'save' || marker === 'unet' || marker === 'steps' ? undefined : values[marker]
     if (value === undefined) continue
     const node = graph[id]
     if (typeof value === 'object') Object.assign(node.inputs, value)
