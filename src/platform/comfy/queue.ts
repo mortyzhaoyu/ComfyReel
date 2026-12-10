@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 import { t } from '../i18n'
-import { api, viewUrl, withModelPaths, type FileRef, type PromptGraph } from './api'
+import { api, send, viewUrl, withModelPaths, type FileRef, type PromptGraph } from './api'
 import { JobError, machineOf } from './jobError'
 import { withUniqueOutputs } from './outputNames'
 import { CLIENT_ID, clientReady } from './ws'
@@ -58,7 +58,15 @@ export async function queuePrompt(graph: PromptGraph, on?: string): Promise<stri
     : await api('/comfyreel/remote/prompt', { ...init, body: JSON.stringify({ prompt, client_id: CLIENT_ID, target: runOn }) })
   const body = await res.json().catch(() => null)
   if (!res.ok) throw new JobError(rejection(body, res.status), body?.instance ?? (!lanMode() || runOn === 'auto' ? 'local' : runOn))
-  return String(body.prompt_id)
+  const promptId = String(body.prompt_id)
+  if (!lanMode() || runOn === 'local') freeCache()
+  return promptId
+}
+
+/** ComfyUI reads its /free flags once a job ends, so they are set while this one is still queued: the node cache
+ * goes away as the run finishes. Models stay loaded, and the next run still starts quickly. */
+function freeCache() {
+  void api('/free', send('POST', { free_memory: true })).catch(() => {})
 }
 
 export async function interrupt(promptId: string) {
