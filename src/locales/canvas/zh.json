@@ -109,6 +109,7 @@
   "context.copyImage": "复制图片",
   "context.rating": "评分",
   "context.saveSubject": "创建主体",
+  "context.subjectSaved": "主体已放入「{0}」",
   "add.search": "搜索节点",
   "add.director": "ComfyReel Agent",
   "add.history": "从生成历史添加",

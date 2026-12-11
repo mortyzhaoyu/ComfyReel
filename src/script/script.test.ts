@@ -102,6 +102,11 @@ describe('spokenLines', () => {
     expect(spokenLines('小雨（低声）：别走')).toEqual([{ speaker: '小雨', text: '别走' }])
   })
 
+  it('keeps a character sheet name joined by a middle dot', () => {
+    expect(spokenLines('老邮差 · 头像：信到了。小雨：谢谢')).toEqual([{ speaker: '老邮差 · 头像', text: '信到了。' }, { speaker: '小雨', text: '谢谢' }])
+    expect(spokenLines('Old Postman · Full body: Mail.')).toEqual([{ speaker: 'Old Postman · Full body', text: 'Mail.' }])
+  })
+
   it('keeps unlabelled text with an empty speaker', () => {
     expect(spokenLines('just words')).toEqual([{ speaker: '', text: 'just words' }])
   })

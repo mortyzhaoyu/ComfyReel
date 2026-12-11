@@ -58,15 +58,15 @@ export function modeIgnored(mode: VideoMode, counts: MediaCounts): string | null
 
 const FALLBACK: VideoMode[] = ['image', 'frames', 'imageRef', 'videoRef', 'audioRef', 'talking']
 
-export function bestMode(counts: MediaCounts): VideoMode {
+export function bestMode(counts: MediaCounts, modes?: VideoMode[]): VideoMode {
   const { images, videos, audios } = counts
   if (!images && !videos && !audios) return 'text'
-  const open = (mode: VideoMode) => !modeBlocked(mode, counts)
+  const open = (mode: VideoMode) => (!modes || modes.includes(mode)) && !modeBlocked(mode, counts)
   if (videos && open(images ? 'reference' : 'videoRef')) return images ? 'reference' : 'videoRef'
   if (open('reference')) return 'reference'
   return FALLBACK.find(open) ?? 'text'
 }
 
-export function effectiveMode(mode: VideoMode | undefined, counts: MediaCounts): VideoMode {
-  return mode && !modeBlocked(mode, counts) ? mode : bestMode(counts)
+export function effectiveMode(mode: VideoMode | undefined, counts: MediaCounts, modes?: VideoMode[]): VideoMode {
+  return mode && (!modes || modes.includes(mode)) && !modeBlocked(mode, counts) ? mode : bestMode(counts, modes)
 }

@@ -124,7 +124,7 @@
   "shots.ratio": "Aspect ratio",
   "shots.ratioTip": "Frame shape of the shot images and clips",
   "shots.batch.before": "Before batch generating, finish:",
-  "shots.batch.step.shots": "\"Confirm shots\": at least one shot has a description",
+  "shots.batch.step.shots": "\"Confirm shots\": every shot has a description",
   "shots.batch.step.assets": "\"Prepare assets\": reference images for characters, scenes and props",
   "script.csv.characterImage": "Character {0} image",
   "shots.composePartial": "Composed {0}, failed {1}; the failed shots stay selected, compose again",

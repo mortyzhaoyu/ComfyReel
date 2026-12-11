@@ -39,7 +39,8 @@ export function ModePicker({ node }: { node: NodeOf<'video'> }) {
   const counts = plannedCounts(node)
   const control = controlOf(node)
   const s = node.data.settings
-  const mode = effectiveMode(s.mode, counts)
+  const model = modelOf(node.data.model)
+  const mode = effectiveMode(s.mode, counts, model?.modes)
   const pick = (next: VideoMode) => {
     const ratio = next === 'text' ? (s.ratio === AUTO_RATIO ? '16:9' : s.ratio) : next === s.mode ? s.ratio : AUTO_RATIO
     const entering = next === 'long' && s.mode !== 'long'
@@ -56,12 +57,11 @@ export function ModePicker({ node }: { node: NodeOf<'video'> }) {
   useEffect(() => {
     if (seen.current === linked) return
     seen.current = linked
-    const best = bestMode(counts)
+    const best = bestMode(counts, model?.modes)
     if (ignoredMedia(mode, counts).length && best !== mode && !ignoredMedia(best, counts).length) pick(best)
   }, [linked])
   useModelCheck((c) => c.at)
   const Icon = ICONS[mode]
-  const model = modelOf(node.data.model)
   const graphs = model?.graphs ?? []
   const warning = modeIgnored(mode, counts)
   const offline = unreachableNames()

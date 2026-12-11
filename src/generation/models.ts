@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { api, loadModelPaths, loadWorkflow, modelPath, type PromptGraph } from '../platform/comfy/api'
+import { api, choices, loadModelPaths, loadWorkflow, modelPath, type PromptGraph } from '../platform/comfy/api'
 import { hostNames, refreshInstanceStatus, useInstances } from '../platform/comfy/instances'
 import { targetHosts } from '../platform/comfy/queue'
 import { t } from '../platform/i18n'
@@ -100,7 +100,7 @@ const AS_MODEL: Partial<Record<CustomAction, Pick<ModelDef, 'kind' | 'like' | 'm
   generate: { kind: 'image', like: 'z-image-turbo' },
   edit: { kind: 'image', like: 'qwen-image-2.1', refs: { image: 2 } },
   video: { kind: 'video', like: 'minimax-h3', modes: ['text'] },
-  animate: { kind: 'video', like: 'minimax-h3', modes: ['image', 'frames'] },
+  animate: { kind: 'video', like: 'minimax-h3', modes: ['image', 'frames'], refs: { image: 2 } },
   refVideo: { kind: 'video', like: 'minimax-h3', modes: REF_MODES, refs: { image: 9, video: 3, audio: 3 } },
   music: { kind: 'audio', like: 'ace-step' },
   sfx: { kind: 'audio', like: 'stable-audio' },
@@ -150,8 +150,6 @@ const MODEL_FILE = /\.(safetensors|sft|ckpt|pt|pth|bin|gguf)$/
 
 let missing: Record<string, string[]> | null = null
 
-const choices = (spec: unknown): unknown[] => (Array.isArray(spec) ? (Array.isArray(spec[0]) ? spec[0] : spec[1]?.options ?? []) : [])
-
 const LOCAL = 'local'
 
 type ClassInfo = { input: Record<string, Record<string, unknown>> }
@@ -170,7 +168,7 @@ function unmet(graph: PromptGraph, info: Record<string, ClassInfo | undefined>, 
     const def = info[class_type]
     if (!def) return [class_type]
     const specs = { ...def.input.required, ...def.input.optional }
-    const has = (options: unknown[], v: string) => (host === LOCAL ? options.includes(modelPath(v)) : options.some((o) => o === v || baseName(o) === v))
+    const has = (options: unknown[], v: string) => (host === LOCAL ? options.includes(v) || options.includes(modelPath(v)) : options.some((o) => o === v || baseName(o) === v))
     return Object.entries(inputs).flatMap(([k, v]) => (typeof v === 'string' && MODEL_FILE.test(v) && !has(choices(specs[k]), v) ? [v] : []))
   }))]
 }

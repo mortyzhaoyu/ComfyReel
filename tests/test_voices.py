@@ -65,11 +65,17 @@ def test_kokoro_reads_chinese_and_japanese_only_through_misaki(monkeypatch, tmp_
 
     install("class KokoroGenerator:\n    pass  # hands every language to espeak\n")
     assert api._kokoro_reads("zh") is False
-    install("# uses misaki for zh and ja\nclass KokoroGenerator:\n    pass\n")
     found = {"misaki", "misaki.zh"}
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: object() if name in found else None)
+    install("# uses misaki for zh and ja\nclass KokoroGenerator:\n    pass\n")
+    assert api._kokoro_reads("zh") is False
+    install("# from misaki import zh\nclass KokoroGenerator:\n    note = 'misaki'\n")
+    assert api._kokoro_reads("zh") is False
+    install("class KokoroGenerator:\n    def generate(self):\n        from misaki import zh\n        return zh\n")
     assert api._kokoro_reads("zh") is True
     assert api._kokoro_reads("ja") is False
+    install("try:\n    import misaki.zh\nexcept ImportError:\n    pass\nclass KokoroGenerator:\n    pass\n")
+    assert api._kokoro_reads("zh") is True
 
 
 async def test_a_voice_can_be_renamed(bot_client):

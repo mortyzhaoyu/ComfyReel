@@ -37,6 +37,13 @@ export function lineOf(points: Vec3[], color = PATH_COLOR, opacity = 1) {
   return helper(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map(v3)), material))
 }
 
+function tubeOf(points: Vec3[], color: string, opacity: number) {
+  const curve = new THREE.CurvePath<THREE.Vector3>()
+  for (let i = 1; i < points.length; i++) curve.add(new THREE.LineCurve3(v3(points[i - 1]), v3(points[i])))
+  const material = new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity })
+  return helper(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(2, 2 * points.length), 0.018, 6, false), material))
+}
+
 export function dot(p: Vec3, r: number, color: string) {
   const m = helper(new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true })))
   m.position.copy(v3(p))
@@ -45,7 +52,10 @@ export function dot(p: Vec3, r: number, color: string) {
 
 function drawPath(group: THREE.Group, kind: TrackRef['kind'], path: MotionPath, picked: Picked | null) {
   const base = path.offset
-  const line = lineOf(polyline(path).map((p) => shift(p, base)), LINE_COLOR[kind], picked?.kind !== 'key' && picked?.pathId === path.id ? 1 : 0.8)
+  const points = polyline(path).map((p) => shift(p, base))
+  const on = picked?.kind !== 'key' && picked?.pathId === path.id
+  group.add(tubeOf(points, LINE_COLOR[kind], on ? 0.56 : 0.42))
+  const line = lineOf(points, LINE_COLOR[kind], on ? 1 : 0.8)
   line.userData.pathId = path.id
   group.add(line)
   if (!editing(picked, path.id)) return
@@ -67,6 +77,7 @@ function drawPath(group: THREE.Group, kind: TrackRef['kind'], path: MotionPath, 
 }
 
 function drawTrail(group: THREE.Group, ref: TrackRef, trail: Trail, picked: Picked | null) {
+  group.add(tubeOf(trail.line, LINE_COLOR[ref.kind], 0.42))
   for (const line of [trail.line, ...trail.aims]) group.add(lineOf(line, LINE_COLOR[ref.kind], 0.8))
   for (const k of trail.keys) {
     const on = picked?.kind === 'key' && picked.trackId === ref.track.id && sameTime(picked.time, k.time)

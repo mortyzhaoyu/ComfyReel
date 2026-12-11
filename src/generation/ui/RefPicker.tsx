@@ -13,6 +13,7 @@ import { focusNodes } from '../../canvas/ui/viewMoves'
 import { pickFiles } from '../../ui/files'
 import { IconClose, IconPlus, IconUpload, KIND_ICONS, stroke } from '../../ui/icons'
 import { plannedCounts } from '../generate'
+import { modelOf } from '../models'
 import { effectiveMode, ignoredMedia, modeIgnored } from '../videoModes'
 import { focusOn } from '../../canvas/focus'
 import { Popover } from '../../ui/Popover'
@@ -78,7 +79,7 @@ export function RefPicker({ node }: { node: ReelNode }) {
 /** Image and first/last frame modes: which picture is the first frame and which the last, by node id (a picture still rendering counts). */
 function frameRoles(node: ReelNode, ups: ReelNode[]): Record<string, 'first' | 'last'> {
   if (!isKind(node, 'video') || node.data.op) return {}
-  const mode = effectiveMode(node.data.settings.mode, plannedCounts(node))
+  const mode = effectiveMode(node.data.settings.mode, plannedCounts(node), modelOf(node.data.model)?.modes)
   const images = ups.filter((u) => u.type === 'image' && planned(u))
   if (mode === 'image' && images.length === 1) return { [images[0].id]: 'first' }
   if (mode !== 'frames' || images.length !== 2) return {}
@@ -96,7 +97,7 @@ export function RefThumbs({ node, area }: { node: ReelNode; area?: RefObject<HTM
   if (!ups.length) return null
   const roles = frameRoles(node, ups)
   const linked = plannedCounts(node)
-  const mode = isKind(node, 'video') && !node.data.op ? effectiveMode(node.data.settings.mode, linked) : null
+  const mode = isKind(node, 'video') && !node.data.op ? effectiveMode(node.data.settings.mode, linked, modelOf(node.data.model)?.modes) : null
   const unused: RefKind[] = mode ? ignoredMedia(mode, linked).map((m) => (m === 'images' ? 'image' : 'video')) : []
   const frames = Object.keys(roles)
   const { moveLink } = useReel.getState()

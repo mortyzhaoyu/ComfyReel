@@ -229,7 +229,7 @@ function withoutAudio(inputs: Inputs, at: number): Inputs {
 
 async function videoGraph(node: NodeOf<'video'>, inputs: Inputs, loras: LoraPick[]): Promise<Built> {
   const { settings } = node.data
-  const mode = effectiveMode(settings.mode, { images: inputs.images.length, videos: inputs.videos.length, audios: inputs.audios.length })
+  const mode = effectiveMode(settings.mode, { images: inputs.images.length, videos: inputs.videos.length, audios: inputs.audios.length }, modelOf(node.data.model)?.modes)
   const onFrame = ['image', 'frames', 'talking'].includes(mode) && inputs.images.length > 0
   const follow = onFrame ? imageDims(inputs.images[0]) : settings.ratio === AUTO_RATIO && inputs.videos.length ? videoDims(inputs.videos[0]) : null
   const [width, height] = settings.size ?? videoSize(follow ? await follow.then(([w, h]) => w / h) : ratioOf(settings.ratio), settings.resolution)
@@ -462,12 +462,13 @@ export function inputKey(node: ReelNode): string {
 }
 
 export function graphFor(node: ReelNode, model = node.data.model): string {
-  const graphs = modelOf(model)?.graphs
+  const def = modelOf(model)
+  const graphs = def?.graphs
   if (!graphs?.length || node.data.op) return ''
   const { images, videos, audios } = gatherInputs(node)
   if (node.type === 'image') return graphs[Math.min(graphs.length - 1, images.length ? 1 : 0)]
   if (node.type !== 'video') return graphs[0]
-  return modeGraph(effectiveMode(node.data.settings.mode, { images: images.length, videos: videos.length, audios: audios.length }), graphs)
+  return modeGraph(effectiveMode(node.data.settings.mode, { images: images.length, videos: videos.length, audios: audios.length }, def?.modes), graphs)
 }
 
 export function modeGraph(mode: VideoMode, graphs: string[]): string {

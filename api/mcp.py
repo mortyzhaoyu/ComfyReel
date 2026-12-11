@@ -38,7 +38,7 @@ def _chatless_guard(name: str, _arguments: dict) -> str | None:
     return None
 
 
-SERVER = McpServer(name="comfyreel-mcp", title="ComfyReel", version="1.8.2", instructions=INSTRUCTIONS,
+SERVER = McpServer(name="comfyreel-mcp", title="ComfyReel", version="1.8.3", instructions=INSTRUCTIONS,
                    tools={name: {**spec, "needs_chat": True} if name in CHAT_TOOLS else spec for name, spec in TOOLS.items()},
                    tool_visible=_tool_visible, has_chat=lambda: bool(BOT_CHAT_ID.get()), chatless_guard=_chatless_guard)
 

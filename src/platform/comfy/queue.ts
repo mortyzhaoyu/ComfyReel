@@ -54,7 +54,7 @@ export async function queuePrompt(graph: PromptGraph, on?: string): Promise<stri
   const runOn = on ?? defaultTarget()
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
   const res = !lanMode() || runOn === 'local'
-    ? await api('/prompt', { ...init, body: JSON.stringify({ prompt: withModelPaths(prompt), client_id: CLIENT_ID }) })
+    ? await api('/prompt', { ...init, body: JSON.stringify({ prompt: await withModelPaths(prompt), client_id: CLIENT_ID }) })
     : await api('/comfyreel/remote/prompt', { ...init, body: JSON.stringify({ prompt, client_id: CLIENT_ID, target: runOn }) })
   const body = await res.json().catch(() => null)
   if (!res.ok) throw new JobError(rejection(body, res.status), body?.instance ?? (!lanMode() || runOn === 'auto' ? 'local' : runOn))

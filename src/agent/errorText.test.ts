@@ -8,7 +8,7 @@ const { errorText, providerDetail } = await import('./bot')
 
 describe('errorText', () => {
   it('renders a kit error code in the user language with its params', () => {
-    expect(errorText('agent_no_images', { agent: 'Qwen Code' }, 'Qwen Code cannot take images')).toBe('Qwen Code 不能接收图片，请换一个智能体或移除引用。')
+    expect(errorText('agent_no_images', { agent: 'Qwen Code' }, 'Qwen Code cannot take images')).toBe('Qwen Code 不能接收图片，请换一个 Agent 或移除引用。')
   })
 
   it('falls back to the English text without a code or for an unknown one', () => {

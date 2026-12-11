@@ -70,6 +70,26 @@ describe('queuePrompt', () => {
     vi.useRealTimers()
   })
 
+  it('sends a model name its node lists as it is, and the subfolder path only for a name the node lists in a subfolder', async () => {
+    vi.resetModules()
+    const sent: Record<string, unknown>[] = []
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const path = new URL(input instanceof Request ? input.url : input, location.origin).pathname
+      if (path === '/api/comfyreel/instances') return Response.json({ instances: [] })
+      if (path === '/api/comfyreel/settings') return Response.json({})
+      if (path === '/comfyreel/model-paths') return Response.json({ 'ema_vae_fp16.safetensors': 'seedvr2/ema_vae_fp16.safetensors', 'qwen_vae.safetensors': 'qwen/qwen_vae.safetensors' })
+      if (path === '/api/object_info/SeedVR2LoadVAEModel') return Response.json({ SeedVR2LoadVAEModel: { input: { required: { model: [['ema_vae_fp16.safetensors']] } } } })
+      if (path === '/api/object_info/VAELoader') return Response.json({ VAELoader: { input: { required: { vae_name: [['qwen/qwen_vae.safetensors', 'seedvr2/ema_vae_fp16.safetensors']] } } } })
+      if (typeof init?.body === 'string') sent.push(JSON.parse(init.body).prompt)
+      return Response.json({ prompt_id: 'p1' })
+    })
+    const { loadModelPaths } = await import('./api')
+    const { queuePrompt } = await import('./queue')
+    await loadModelPaths()
+    await queuePrompt({ 1: { class_type: 'SeedVR2LoadVAEModel', inputs: { model: 'ema_vae_fp16.safetensors' } }, 2: { class_type: 'VAELoader', inputs: { vae_name: 'qwen_vae.safetensors' } } })
+    expect(sent[0]).toMatchObject({ 1: { inputs: { model: 'ema_vae_fp16.safetensors' } }, 2: { inputs: { vae_name: 'qwen/qwen_vae.safetensors' } } })
+  })
+
   it('reads the targets once', async () => {
     vi.resetModules()
     const sent = serve([{ id: 'study', enabled: true }], 'auto')

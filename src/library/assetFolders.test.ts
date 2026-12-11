@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { serveReel } from '../__tests__/reelApi'
-import { addFolder, countIn, loadFolders, moveFolder, removeFolder, renameFolder, useFolders } from './assetFolders'
+import { addFolder, addSubjectIn, countIn, loadFolders, moveFolder, removeFolder, renameFolder, useFolders } from './assetFolders'
 import { useLibrary, type Subject } from './library'
 
 afterEach(() => vi.mocked(fetch).mockReset())
@@ -50,5 +50,16 @@ describe('folders', () => {
     await removeFolder('heroes')
     expect(useFolders.getState().folders).toEqual([{ id: 'foxes', name: 'Foxes', parent: 'scene' }])
     expect(useLibrary.getState().subjects.map((s) => [s.id, s.kind, s.folder])).toEqual([['a', 'scene', undefined], ['b', 'character', 'foxes']])
+  })
+})
+
+describe('addSubjectIn', () => {
+  it('saves a new subject under a built-in kind or inside a folder', async () => {
+    const reel = serveReel({ items: { subjects: [] } })
+    const part = { name: 'Fox', kind: 'character' as const, description: '', image: '/fox.png' }
+    await addSubjectIn(part, 'scene')
+    await addSubjectIn({ ...part, folder: 'old' }, 'prop')
+    await addSubjectIn(part, 'pretty')
+    expect(reel.items.subjects.map((s) => [s.kind, s.folder])).toEqual([['character', 'pretty'], ['prop', undefined], ['scene', undefined]])
   })
 })

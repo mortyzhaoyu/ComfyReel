@@ -124,7 +124,7 @@
   "shots.ratio": "画幅比例",
   "shots.ratioTip": "分镜图和视频片段的画幅",
   "shots.batch.before": "开始批量生成前，请先完成：",
-  "shots.batch.step.shots": "「确认镜头」— 至少 1 条镜头有画面内容",
+  "shots.batch.step.shots": "「确认镜头」— 每条镜头都有画面内容",
   "shots.batch.step.assets": "「准备资产」— 为角色 / 场景 / 道具准备形象图",
   "script.csv.characterImage": "角色图{0}",
   "shots.composePartial": "合成完成（成功 {0} / 失败 {1}），失败的镜头已保留勾选，请重新合成",

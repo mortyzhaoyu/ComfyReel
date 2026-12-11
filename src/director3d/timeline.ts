@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 
 import {
-  type Camera, type CameraKey, type CameraTrack, type CharacterTrack, type Composition, type JointAngles, type MotionPath,
+  type Camera, type CameraKey, type CameraTrack, type CharacterTrack, type Composition, type JointAngles, type MotionClip, type MotionPath,
   type PropTrack, type SpeedCurve, type SceneTimeline, type TrackBase, type TrackProperty, type TransformKey, type Vec3,
 } from './model'
 import { followPlace } from './cameraPose'
-import { blendAngles, gaitAngles, motionAngles } from './gait'
+import { blendAngles, motionAngles, strideOf } from './gait'
 import { samplePath } from './paths'
 
 export const SPEED_PRESETS: Record<Exclude<SpeedCurve['preset'], 'custom'>, [number, number, number, number]> = {
@@ -172,6 +172,20 @@ function samplePose(track: CharacterTrack, t: number, fallback: JointAngles): Jo
   return blendAngles(a.jointAngles, b.jointAngles, alpha)
 }
 
+function stridePose(track: CharacterTrack, t: number, fallback: JointAngles): JointAngles {
+  const keys = keysWith(track.poseKeyframes, 'jointAngles')
+  const before = keys.filter((k) => k.time <= t).at(-1) ?? keys[0]
+  const after = keys.find((k) => k.time >= t) ?? keys.at(-1)
+  const strides = (before && after ? [before.jointAngles, after.jointAngles] : [fallback]).map(strideOf)
+  const stride = strides.includes('run') ? 'run' : strides.includes('walk') ? 'walk' : null
+  return stride ? motionAngles(stride, t) : samplePose(track, t, fallback)
+}
+
+const memberStride = (a: JointAngles, t: number) => {
+  const stride = strideOf(a)
+  return stride ? motionAngles(stride, t) : a
+}
+
 export function trackPath(track: TrackBase, paths: MotionPath[]): MotionPath | undefined {
   const path = (track.motionPathId ? paths.find((p) => p.id === track.motionPathId) : undefined) ?? track.motionPath
   if (!path) return undefined
@@ -264,9 +278,14 @@ export function sampleComposition(c: Composition, time: number): Composition {
     if (!track) return ch
     const path = grouped.has(memberKey('character', ch.id)) ? undefined : trackPath(track, tl.motionPaths)
     const pose = sampleTransform(track, t, ch, path)
+    const free = (t: number) => track.autoWalk && speedAt(track, t, ch, path, tl.duration) > WALK_SPEED ? stridePose(track, t, ch.jointAngles) : samplePose(track, t, ch.jointAngles)
+    const played = (clip: MotionClip, t: number): JointAngles => {
+      const prev = clip.motion === 'run' ? track.motionClips.find((m) => m.end === clip.start && m.start < clip.start) : undefined
+      const from = clip.motion === 'run' ? (prev ? played(prev, clip.start) : free(clip.start)) : undefined
+      return motionAngles(clip.motion, (remap(t, clip.start, clip.end, track.speedCurve) - clip.start) * (clip.speed ?? 1), from)
+    }
     const clip = track.motionClips.find((m) => t >= m.start && t <= m.end)
-    if (!clip) return { ...ch, ...pose, jointAngles: track.autoWalk && speedAt(track, t, ch, path, tl.duration) > WALK_SPEED ? gaitAngles(t) : samplePose(track, t, ch.jointAngles) }
-    return { ...ch, ...pose, jointAngles: motionAngles(clip.motion, (remap(t, clip.start, clip.end, track.speedCurve) - clip.start) * (clip.speed ?? 1)) }
+    return { ...ch, ...pose, jointAngles: clip ? played(clip, t) : free(t) }
   })
   const props = c.props.map((p) => {
     const track = tl.propTracks.find((tr) => tr.targetId === p.id)
@@ -293,7 +312,7 @@ export function sampleComposition(c: Composition, time: number): Composition {
       const turn = <T extends { rotation: Vec3 }>(e: T) => (yaw === undefined ? e.rotation : { ...e.rotation, y: yaw })
       const ci = characters.findIndex((e) => e.id === m.id)
       const own = tl.characterTracks.some((tr) => tr.targetId === m.id)
-      if (ci >= 0) characters[ci] = { ...characters[ci], position, rotation: turn(characters[ci]), ...(moving && !own ? { jointAngles: gaitAngles(t) } : {}) }
+      if (ci >= 0) characters[ci] = { ...characters[ci], position, rotation: turn(characters[ci]), ...(moving && !own ? { jointAngles: memberStride(characters[ci].jointAngles, t) } : {}) }
       const pi = props.findIndex((e) => e.id === m.id)
       if (pi >= 0) props[pi] = { ...props[pi], position, rotation: turn(props[pi]) }
       const ei = emptyObjects.findIndex((e) => e.id === m.id)

@@ -10,7 +10,9 @@ import { canGenerate } from '../../generation/generate'
 import { t } from '../../platform/i18n'
 import { canRedo, canUndo, redo, undo } from '../undo'
 import { run } from '../../generation/jobs'
-import { addSubject } from '../../library/library'
+import { addSubjectIn, loadFolders } from '../../library/assetFolders'
+import { folderName, FolderTargets } from '../../library/ui/AssetTargets'
+import { IconChevronRight } from '../../ui/icons'
 import { canvasBlob, loadImage } from '../../platform/media'
 import { rateNodes, ratingOf } from '../rating'
 import { currentOutput, useReel, type ReelNode } from '../store'
@@ -21,7 +23,9 @@ import { placeInGroup } from '../groupOps'
 import { toast } from '../../ui/Toast'
 import { usePano } from '../../tools/image/ui/PanoramaHost'
 import { confirmRegenerate } from '../../script/ui/confirm'
+import { Flyout, flyoutAt, type FlyoutAt } from './Flyout'
 import '../../styles/canvas.css'
+import '../../styles/library.css'
 
 type At = { x: number; y: number }
 
@@ -55,6 +59,7 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
   }
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const [sub, setSub] = useState<FlyoutAt | null>(null)
 
   useLayoutEffect(() => {
     const r = ref.current!.getBoundingClientRect()
@@ -73,7 +78,7 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
   }, [onClose])
 
   const item = (label: string, act: () => void, keys?: string, title?: string, disabled = !!title) => (
-    <button className="cr-menu-item" title={title} disabled={disabled} onClick={() => { onClose(); act() }}>
+    <button className="cr-menu-item" title={title} disabled={disabled} onMouseEnter={() => setSub(null)} onClick={() => { onClose(); act() }}>
       <span>{label}</span>{keys && <kbd>{keys}</kbd>}
     </button>
   )
@@ -104,6 +109,14 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
     const rated = multi ? picked : [node]
     const taskId = node.data.job?.id ?? node.data.failedJob
     const ordered =!multi && (placeInGroup(node.id)?.count ?? 0) > 1
+    const saveSubject = (target: string) => {
+      onClose()
+      void addSubjectIn({ name: node.data.name, kind: 'character', description: node.data.prompt, image: image! }, target).then(() => toast(t('context.subjectSaved', folderName(target))))
+    }
+    const openSubjects = (el: HTMLElement) => {
+      setSub(flyoutAt(el))
+      void loadFolders()
+    }
     body = (
       <>
         {src && node.type !== 'text' && (
@@ -120,7 +133,12 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
           'Ctrl Enter',
         )}
         {image && item(t('menu.panorama'), () => usePano.setState({ node, src: image }), undefined, panorama ? undefined : t('menu.panoramaHint'), busy || !panorama)}
-        {image && item(t('context.saveSubject'), () => void addSubject({ name: node.data.name, kind: 'character', description: node.data.prompt, image }).then(() => toast(t('subj.created'))), undefined, undefined, busy)}
+        {image && (
+          <button className="cr-menu-item" disabled={busy} aria-haspopup="menu" aria-expanded={!!sub} onMouseEnter={(e) => openSubjects(e.currentTarget)} onClick={() => saveSubject('character')}>
+            <span>{t('context.saveSubject')}</span><IconChevronRight size={12} />
+          </button>
+        )}
+        {image && sub && !busy && <Flyout at={sub} className="cr-zoom-menu cr-lib-menu"><FolderTargets onPick={(id) => saveSubject(id!)} /></Flyout>}
         {item(t('menu.tidy'), () => void tidyNode(node), undefined, undefined, busy)}
         {many && item(t(node.type === 'image' ? 'parity.expandImages' : 'parity.expandVideos'), () => expandOutputs(node), undefined, undefined, busy)}
         {many && item(t(node.type === 'image' ? 'parity.deleteOtherImages' : 'parity.deleteOtherVideos'), () => keepFirstOutput(node), undefined, undefined, busy)}

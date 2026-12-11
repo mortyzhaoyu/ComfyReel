@@ -343,7 +343,7 @@ export const shotNode = (nodes: ReelNode[], scriptId: string, shot: Shot, kind: 
   .filter((n) => n.data.scriptRef === `${scriptId}:${kind}${shotKey(shot)}`)
   .pop()
 
-const SPEAKER = /(^|[\s"“”「」。！？.!?])([A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*){0,2}|[㐀-鿿]{1,6})(\s*[（(][^）)]*[）)])?\s*[:：]\s*/g
+const SPEAKER = /(^|[\s"“”「」。！？.!?])((?:[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*){0,2}|[㐀-鿿]{1,6})(?: ?[·・] ?(?:[A-Za-z][A-Za-z'-]*(?: [A-Za-z][A-Za-z'-]*)?|[㐀-鿿]{1,6}))?)(\s*[（(][^）)]*[）)])?\s*[:：]\s*/g
 
 export function spokenLines(dialogue: string): { speaker: string; text: string }[] {
   const out: { speaker: string; text: string }[] = []

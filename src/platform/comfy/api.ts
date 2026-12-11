@@ -84,9 +84,20 @@ export async function loadModelPaths() {
 
 export const modelPath = (name: string) => modelPaths[name] ?? name
 
-export function withModelPaths(prompt: PromptGraph): PromptGraph {
+export const choices = (spec: unknown): unknown[] => (Array.isArray(spec) ? (Array.isArray(spec[0]) ? spec[0] : spec[1]?.options ?? []) : [])
+
+async function inputSpecs(classType: string): Promise<Record<string, unknown>> {
+  const res = await api(`/object_info/${encodeURIComponent(classType)}`).catch(() => null)
+  const info = res?.ok ? (await res.json())[classType] : undefined
+  return { ...info?.input?.required, ...info?.input?.optional }
+}
+
+export async function withModelPaths(prompt: PromptGraph): Promise<PromptGraph> {
+  const mapped = (v: unknown): v is string => typeof v === 'string' && v in modelPaths
+  const classes = [...new Set(Object.values(prompt).filter((node) => Object.values(node.inputs).some(mapped)).map((node) => node.class_type))]
+  const specs = Object.fromEntries(await Promise.all(classes.map(async (c) => [c, await inputSpecs(c)] as const)))
   return Object.fromEntries(Object.entries(prompt).map(([id, node]) => [id, {
     ...node,
-    inputs: Object.fromEntries(Object.entries(node.inputs).map(([k, v]) => [k, typeof v === 'string' && v in modelPaths ? modelPaths[v] : v])),
+    inputs: Object.fromEntries(Object.entries(node.inputs).map(([k, v]) => [k, mapped(v) && !choices(specs[node.class_type]?.[k]).includes(v) ? modelPaths[v] : v])),
   }]))
 }

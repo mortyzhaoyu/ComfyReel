@@ -54,6 +54,7 @@ async def delete_voice(request: web.Request) -> web.Response:
 def _kokoro_reads(lang: str) -> bool:
     """Whether the installed Kokoro node turns text of this language into the phonemes its voices were trained on (misaki's G2P).
     comfyui-kokoro hands every language to espeak, whose Mandarin and Japanese phonemes the zf_/zm_/jf_/jm_ voices mumble."""
+    import ast
     import importlib.util
     import inspect
     import sys
@@ -63,10 +64,13 @@ def _kokoro_reads(lang: str) -> bool:
     if cls is None:
         return False
     try:
-        source = inspect.getsource(sys.modules[cls.__module__])
+        tree = ast.parse(inspect.getsource(sys.modules[cls.__module__]))
     except (OSError, TypeError, KeyError):
         return False
-    return "misaki" in source and importlib.util.find_spec("misaki") is not None and importlib.util.find_spec(f"misaki.{lang}") is not None
+    imported = [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
+    imported += [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module]
+    uses_misaki = any(name.split(".")[0] == "misaki" for name in imported)
+    return uses_misaki and importlib.util.find_spec("misaki") is not None and importlib.util.find_spec(f"misaki.{lang}") is not None
 
 
 @routes.get("/comfyreel/speech-support")
