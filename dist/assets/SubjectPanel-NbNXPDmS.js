@@ -1,1 +1,0 @@
-export{n as SubjectPanel}from"./SubjectPanel-w_gPWKRU.js";
