@@ -431,7 +431,6 @@
   "customWorkflows.noOutputNode": "工作流里没有输出节点（如保存图像、保存视频、保存音频），ComfyUI 不会运行它。",
   "customWorkflows.warned": "{0}：{1}",
   "customWorkflows.deleteConfirm": "删除上传的工作流「{0}」？用到它的工具会改回内置工作流；把它选作模型的节点需要换一个模型。",
-  "customWorkflows.tooManyRefs": "自定义图片编辑工作流最多接收两张图。",
   "customWorkflows.outputNeedsFrames": "结果节点 {0} 需要有 video 或 images 输入。",
   "customWorkflows.noSizeWidgets": "@size 节点 {0} 需要有 width 和 height。",
   "customWorkflows.noTextWidget": "@prompt 节点 {0} 没有可填的文本框。如果它的文本来自别的节点，请把 @prompt 标在那个节点上。",
@@ -724,5 +723,12 @@
   "toolPrompt.clipEditArea": "框选、画笔或整段修改（Wan VACE 或你的工作流）：{0} 是改动区域现在的样子（英文，由 Agent 写）",
   "toolPrompt.clipEditH3": "标记区域的修改（MiniMax H3，改好的帧是 <Picture 1>）：{0} 是部位或区域改成什么",
   "toolPrompt.clipEditWhole": "整段修改（MiniMax H3）：{kind}、{what}、{kept}、{changed}、{detail} 由 Agent 对比修改前后的帧来填",
-  "toolPrompt.firstFrame": "修改参考帧：{0} 是原样的指令"
+  "toolPrompt.firstFrame": "修改参考帧：{0} 是原样的指令",
+  "customWorkflows.tool.script": "剧本节点",
+  "customWorkflows.fixed.agent": "分镜和最终提示词由 Agent 的模型来写，素材设定图用图像节点所选的模型生成。",
+  "toolPrompt.storyboard": "写分镜：镜头怎么拆，角色、场景、道具写多细（{min}、{max} 是单个镜头最短和最长的秒数）。JSON 格式由 ComfyReel 接在后面",
+  "toolPrompt.compose": "用 Agent 合成最终提示词：image_prompt 和 video_prompt 怎么写。JSON 格式由 ComfyReel 接在后面",
+  "toolPrompt.sheet.character": "角色设定图，接在角色描述后面",
+  "toolPrompt.sheet.scene": "场景设定图，接在场景描述后面",
+  "toolPrompt.sheet.prop": "道具设定图，接在道具描述后面"
 }

@@ -1,5 +1,7 @@
 import { titleTags, type PromptGraph } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
+import { isRequiredInput } from '../actionkit/catalog'
+import type { ObjectInfo } from '../actionkit/types'
 
 export type CustomAction = 'generate' | 'edit' | 'cutout' | 'upscale' | 'erase' | 'angles' | 'outpaint' | 'layers' | 'vectorize' | 'video' | 'animate' | 'refVideo'
   | 'videoUpscale' | 'removeObject' | 'removeSubtitles' | 'applyEdit' | 'music' | 'sfx' | 'speech' | 'clone'
@@ -19,9 +21,10 @@ export const CUSTOM_ACTIONS: ActionSpec[] = [
       'LoRAs picked on the node are chained after @unet, or after the loader at the top of the KSampler model chain when there is no @unet.',
   },
   {
-    id: 'edit', group: 'image', required: ['image', 'prompt'], optional: ['image2', 'size', 'count', 'steps', 'unet'],
-    note: 'Picked as the model of an image node with images connected. @image is the first connected image and @image2 the second; ' +
-      'a second image given to a workflow with no @image2 is an error, and more than two cannot be used. ' +
+    id: 'edit', group: 'image', required: ['image', 'prompt'], optional: ['image2', 'image3', 'image4', 'image5', 'image6', 'image7', 'image8', 'image9', 'size', 'count', 'steps', 'unet'], slots: true,
+    note: 'Picked as the model of an image node with images connected. Takes up to nine images (@image, @image2 ... @image9), filled in the order they are connected; ' +
+      'the workflow decides how many images a node can take. An image marker left without an image is removed from the graph together with its links and every node that needs it, ' +
+      'so connect all loaders as if every slot were filled. An image with no marker is an error. ' +
       '@prompt receives the instruction, with connected images written as "image 1", "image 2". LoRAs picked on the node are chained after @unet as for generate.',
   },
   { id: 'cutout', group: 'tools', required: ['image'], optional: [], note: 'Background removal. The result should keep an alpha channel.' },
@@ -59,7 +62,7 @@ export const CUSTOM_ACTIONS: ActionSpec[] = [
     id: 'refVideo', group: 'video', required: ['prompt'], optional: ['image', 'image2', 'image3', 'image4', 'image5', 'image6', 'image7', 'image8', 'image9', 'video', 'video2', 'video3', 'audio', 'audio2', 'audio3', 'size', 'seconds', 'unet'], slots: true,
     note: 'Reference to video (the model offers the all-round, image, video and audio reference modes). Takes up to nine images (@image, @image2 ... @image9), ' +
       'three videos (@video, @video2, @video3) and three audios (@audio, @audio2, @audio3), filled in the order they are connected; the workflow decides how many references a node can take. ' +
-      'A marker left without a reference is removed from the graph together with its links and every node that only depends on it, so connect all loaders as if every slot were filled. ' +
+      'A marker left without a reference is removed from the graph together with its links and every node that needs it, so connect all loaders as if every slot were filled. ' +
       'A reference with no marker is an error. ' +
       'LoRAs picked on the node are chained after @unet as for generate.',
   },
@@ -104,7 +107,7 @@ export const CUSTOM_ACTIONS: ActionSpec[] = [
 const MARKERS: { id: Marker; fill: string }[] = [
   { id: 'image', fill: 'Load Image (LoadImage or LoadImageMask): the input image' },
   { id: 'image2', fill: 'Load Image: a second image' },
-  ...[3, 4, 5, 6, 7, 8, 9].map((n) => ({ id: `image${n}` as Marker, fill: `Load Image: reference image ${n} (reference to video)` })),
+  ...[3, 4, 5, 6, 7, 8, 9].map((n) => ({ id: `image${n}` as Marker, fill: `Load Image: image ${n} (edit, reference to video)` })),
   { id: 'mask', fill: 'LoadImageMask (channel is set to alpha) or LoadImage (use its MASK output): white = area to change; for applyEdit a Load Video that receives a mask video' },
   { id: 'last', fill: 'Load Image: the last frame of a video' },
   { id: 'video', fill: 'Load Video: the input video' },
@@ -290,14 +293,22 @@ export function fillWorkflow(graph: PromptGraph, markers: Markers, values: Custo
 
 const linksOf = (node: PromptGraph[string]) => Object.entries(node.inputs).filter((e): e is [string, [string, number]] => Array.isArray(e[1]) && typeof e[1][0] === 'string')
 
-export function dropEmptySlots(graph: PromptGraph, markers: Markers, values: CustomValues) {
-  const gone = new Set(Object.values(SLOT_MARKERS).flat().filter((m) => markers[m] && !values[m]).map((m) => markers[m]!))
+export const emptySlots = (markers: Markers, values: CustomValues) => Object.values(SLOT_MARKERS).flat().filter((m) => markers[m] && !values[m]).map((m) => markers[m]!)
+
+function needsGone(node: PromptGraph[string], gone: Set<string>, info?: ObjectInfo): boolean {
+  const links = linksOf(node)
+  const known = info?.[node.class_type]
+  if (!known) return links.length > 0 && links.every(([, [from]]) => gone.has(from))
+  return links.some(([k, [from]]) => gone.has(from) && isRequiredInput(known, k))
+}
+
+export function dropEmptySlots(graph: PromptGraph, markers: Markers, values: CustomValues, info?: ObjectInfo) {
+  const gone = new Set(emptySlots(markers, values))
   const root = outputOf(graph, markers)
   for (let grew = gone.size > 0; grew;) {
     grew = false
     for (const [id, node] of Object.entries(graph)) {
-      const links = linksOf(node)
-      if (id !== root && !gone.has(id) && links.length && links.every(([, [from]]) => gone.has(from))) {
+      if (id !== root && !gone.has(id) && needsGone(node, gone, info)) {
         gone.add(id)
         grew = true
       }

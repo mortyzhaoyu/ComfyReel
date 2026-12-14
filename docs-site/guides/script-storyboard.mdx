@@ -12,10 +12,10 @@ The **Script** node turns an idea into a production plan. It is written by the d
 ## Write a script
 
 1. Add a **Script** node and type an outline, a full story or a scene ("A snowy night at an old train station: a girl in a red coat waits for her father…"). You can also connect text nodes, a reference video, or character images.
-2. Pick a **Script preset**, which sets the structure, shot count, length and style: **Short drama episode**, **Three-act short film**, **30-second commercial**, **Movie trailer**, **Music video**, **Explainer**, **Travel vlog**, **Comedy sketch**, **Suspense thriller** or **Anime opening**. Pick the agent and its model with the chip under the prompt.
+2. Pick a **Script preset**, which sets the structure, shot count, length and style: **Short drama episode**, **Three-act short film**, **30-second commercial**, **Movie trailer**, **Music video**, **Explainer**, **Travel vlog**, **Comedy sketch**, **Suspense thriller** or **Anime opening**. Without a preset the story sets the shot count: each action, line, reaction and change of place or time gets its own shot, so a short idea makes a few shots and a chapter makes many. Pick the agent and its model with the chip under the prompt.
 3. Generate. The node card shows the three stages and the total length: **Confirm shots**, **Prepare assets**, **Compose prompts**.
 
-An empty script node offers quick starts: **Shot list from a story** (adds a text node with a sample story), **Shot list from a reference video** (adds a video node to fill), **Shot list from characters** (adds two character image nodes) and **Write the shot list yourself** (one blank 5 second shot). **Regenerate** asks for confirmation only when the script already has shots.
+An empty script node offers quick starts: **Shot list from a story** (adds a text node with a sample story), **Shot list from a reference video** (adds a video node to fill), **Shot list from characters** (adds two character image nodes), **Write the shot list yourself** (one blank 5 second shot) and **Long story in episodes** (opens the agent in **Story adaptation**, see [Screenplays](#screenplays)). **Regenerate** asks for confirmation only when the script already has shots.
 
 Click **Open script →** for the full-screen editor. Its header shows each stage with progress and sets the **Aspect ratio** for everything the script creates.
 
@@ -41,13 +41,15 @@ The stage is ready when every shot has a description.
 
 The script lists its **Characters**, **Scenes** and **Props**. The stage is ready when every asset has an image.
 
-- Each asset card's menu can **Select image** from the canvas, generate one with **Generate … with AI** (the prompt defaults to the description), **Show on canvas**, **Clear image**, **Save to my assets**, **Merge**, **Split** or **Delete**. Generating creates a new image node to the left of the script and links it; the old node stays on the canvas.
-- **Generate all assets** lists the assets that have no image yet, with an editable prompt per row. They run as a new asset group next to the script, and the dialog shows each row as queued, running, done or failed, with **Retry** and **Retry failed**.
+- Each asset card's menu can **Select image** from the canvas, generate one with **Generate … with AI** (the prompt defaults to the description), **Show on canvas**, **Clear image**, **Save to my assets**, **Merge**, **Split** or **Delete**. Under the prompt, pick the model, quality, resolution and aspect ratio of the new image; they start at 2:1 and 2K each time the dialog opens. Generating creates a new image node to the left of the script and links it; the old node stays on the canvas.
+- **Generate all assets** lists the assets that have no image yet, with an editable prompt per row. They run as a new asset group next to the script, and the dialog shows each row as queued, running, done or failed, with **Retry** and **Retry failed**. The model, quality, resolution and aspect ratio in the dialog's footer apply to every asset in the batch. The aspect ratios are the wide ones that suit the sheets: 2:1, 16:9, 3:2 and 21:9.
 - Pick a voice per character with **Pick a voice**. A character placed from the [character studio](/guides/characters-assets#character-studio) brings its own voice; the card shows **Voice from library character** until you pick another one.
 
 ## Compose prompts
 
 The **Final prompt** column shows an eye for a composed shot and **Changed** when the shot was edited after its prompts were written (**Compose again**). **Compose all prompts** writes a storyboard prompt and a video motion prompt for each shot. The dialog preselects shots missing either prompt; choose **Smart** (the agent writes them) or **Template** (assembled from the shot fields). A shot only counts as composed when both prompts are filled.
+
+The texts behind these steps can be edited: how shots are split and how detailed character, scene and prop descriptions are, how **Smart** writes the final prompts, and the character, scene and prop sheets added to asset images. Open the logo menu, click **Custom workflows…** and open **Prompts** on the **Script node** row; see [Custom workflows](/guides/custom-workflows).
 
 ## Batch generate
 
@@ -64,7 +66,7 @@ Each batch makes a new group, so earlier results stay. [Look nodes](/guides/dire
 
 ## Screenplays
 
-For longer stories, ComfyReel Agent writes a **screenplay** node section by section: outline, characters, locations, props and episodes. Every change the agent makes is shown for review; **Accept** or **Reject** each change, a section or all, and edit while changes are pending. From a screenplay you can generate character, location and prop images or hand it back to the director to storyboard and shoot.
+A novel or several chapters holds more beats than one shot list can carry: storyboard it in episodes. Pick **Script writing** → **Story adaptation** in the agent's mode menu (or click **Long story in episodes** on an empty script node), paste the story or upload it as a .txt or .md file, and send it. ComfyReel Agent writes a **screenplay** node section by section: outline, characters, locations, props and episodes. Then pick an episode under **Storyboard** in the screenplay node's toolbar; each episode gets its own shot list. Every change the agent makes is shown for review; **Accept** or **Reject** each change, a section or all, and edit while changes are pending. From a screenplay you can generate character, location and prop images or hand it back to the director to storyboard and shoot.
 
 ## Storyboard view
 

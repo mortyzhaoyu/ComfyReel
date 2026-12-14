@@ -77,6 +77,7 @@ export function AssetView({ node, onNext, onClose }: { node: NodeOf<'script'>; o
   return (
     <div className="cr-sc-assets">
       <div className="cr-sc-assets-body">
+        {script.style.trim() && <div className="cr-sc-gstyle"><em>{t('p2.globalStyle')}</em><span>{script.style.trim()}</span></div>}
         {assetGroups(script).map(([kind, list]) => (
           <section key={kind}>
             <h4>{t(`shots.kind.${kind}`)}</h4>

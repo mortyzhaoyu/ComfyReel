@@ -148,6 +148,26 @@ describe('tools on a base workflow', () => {
     expect(g[10].inputs.image2).toEqual(['rl2', 0])
   })
 
+  it('run on an edit workflow with more image markers than they fill, without the unfilled ones', async () => {
+    const g = withRef(EDIT())
+    g[11] = { class_type: 'LoadImage', inputs: { image: 'z.png' }, _meta: { title: '@image3' } }
+    g[12] = { class_type: 'ImageStitch', inputs: { image1: ['10', 0], image2: ['11', 0] } }
+    g[3].inputs.pixels = ['12', 0]
+    install('edit', g)
+    const ref = await build({ type: 'relight', ref: media('ref.png') })
+    expect(ref.graph).not.toHaveProperty('11')
+    expect(ref.graph[12].inputs).not.toHaveProperty('image2')
+    expect(ref.graph.rl1.inputs.image).toEqual(['9', 0])
+    const plain = await build({ type: 'relight' })
+    expect(classes(plain.graph)).not.toContain('TextEncodeQwenImage21')
+    expect(Object.keys(plain.graph)).not.toContain('9')
+    expect(Object.keys(plain.graph)).not.toContain('11')
+    expect(plain.graph[10].inputs).toEqual({ image1: ['2', 0] })
+    expect(plain.graph[3].inputs.pixels).toEqual(['12', 0])
+    const based = await editBase({ image: IMAGE, prompt: 'x', tool: 'relight' })
+    expect(based.refs).toEqual([])
+  })
+
   it('pre-fill a Qwen erase with LaMa in front of the custom model', async () => {
     install('edit', EDIT())
     const { graph: g } = await build({ type: 'erase', mask: MASK, count: 2 })

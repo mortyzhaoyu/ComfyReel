@@ -9,7 +9,7 @@ import { shortId } from '../platform/id'
 import { jobFiles, remember, withExtras } from './results'
 import type { Built } from './ops'
 import { chainDef } from './chains'
-import { regenerated } from '../script/script'
+import { regenerated, scriptError } from '../script/script'
 import { isEdit, isKind, newNodeId, nodeById, useReel, type ChainPlan, type Job, type ReelNode } from '../canvas/store'
 import { flush, pull } from '../canvas/sync'
 import { finishRender } from '../timeline/export'
@@ -222,7 +222,8 @@ async function compose(nodeId: string, jobId: string, again = false) {
     const versions = isKind(node, 'text') ? node.data.versions ?? [] : []
     patch(nodeId, isKind(node, 'script') ? { script: regenerated(node, text), job: null, error: '' } : { text, versions: [...new Set([...versions, ...kept, text])], job: null, error: '' })
   } catch (e) {
-    if (nodeById(nodeId)?.data.job?.id === jobId) patch(nodeId, { job: null, error: e instanceof Error ? e.message : String(e) })
+    const node = nodeById(nodeId)
+    if (node?.data.job?.id === jobId) patch(nodeId, { job: null, error: isKind(node, 'script') ? scriptError(e) : e instanceof Error ? e.message : String(e) })
   }
 }
 

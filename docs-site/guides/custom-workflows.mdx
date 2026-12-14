@@ -18,7 +18,7 @@ ComfyReel finds the nodes to fill by their **title**. In ComfyUI, rename the nod
 | `@seconds` | an Int or Float node, or a node with `seconds` / `duration` | length in seconds |
 | `@frames` | an Int node, or a node with `length` / `frames` / `frame_count` | length in frames |
 | `@image`, `@image2` | Load Image | the first and second input image |
-| `@image3` … `@image9` | Load Image | reference images 3 to 9 for reference to video |
+| `@image3` … `@image9` | Load Image | images 3 to 9 for image edit and reference to video |
 | `@last` | Load Image | the last frame |
 | `@mask` | Load Image (as Mask); for applying a video edit, Load Video | the area to change, white = change; a mask video for a video edit |
 | `@video` | Load Video | the input video |
@@ -38,7 +38,7 @@ Titles are case-insensitive, other words are ignored ("Positive @prompt" works),
 | Feature | Needs | Optional | Where it appears |
 |---|---|---|---|
 | Text to image | `@prompt`, `@size` | `@count`, `@unet` | image node model list, for prompts without images |
-| Image to image / edit | `@image`, `@prompt` | `@image2`, `@size`, `@count`, `@unet` | image node model list, for connected images |
+| Image to image / edit | `@image`, `@prompt` | `@image2` … `@image9`, `@size`, `@count`, `@unet` | image node model list, for connected images. Up to nine images, filled in the order they are connected; the workflow's markers set how many images a node can take. A connected image with no marker is an error. An image marker left without an image is removed from the graph together with its links and the nodes that need it, so connect every loader |
 | Remove background | `@image` | | replaces the tool |
 | Upscale | `@image` | | replaces the tool |
 | Erase | `@image`, `@mask` | | replaces the tool |
@@ -48,7 +48,7 @@ Titles are case-insensitive, other words are ignored ("Positive @prompt" works),
 | Vectorize | `@image` | | replaces the tool; the result is an SVG file, for example from **Save SVG** |
 | Text to video | `@prompt`, `@size` | `@seconds`, `@unet` | video node model list, text mode |
 | Image to video / first and last frame | `@image`, `@prompt` | `@last`, `@size`, `@seconds`, `@unet` | video node model list, image and first/last frame modes |
-| Reference to video | `@prompt` | `@image` … `@image9`, `@video` … `@video3`, `@audio` … `@audio3`, `@size`, `@seconds`, `@unet` | video node model list, reference modes. Up to nine images, three videos and three audios, filled in the order they are connected; the workflow's markers set how many references a node can take. A marker left without a reference is removed from the graph together with its links and the nodes that only depend on it, so connect every loader |
+| Reference to video | `@prompt` | `@image` … `@image9`, `@video` … `@video3`, `@audio` … `@audio3`, `@size`, `@seconds`, `@unet` | video node model list, reference modes. Up to nine images, three videos and three audios, filled in the order they are connected; the workflow's markers set how many references a node can take. A marker left without a reference is removed from the graph together with its links and the nodes that need it, so connect every loader |
 | Video upscale | `@video` | | replaces the tool |
 | Remove object | `@video`, `@prompt` | | replaces the tool when the object is named; `@prompt` gets "Remove the cup." |
 | Remove subtitles | `@video` | | replaces the tool, in one job on the whole clip, when no text areas are marked by hand |
@@ -97,7 +97,7 @@ Everything around it stays ComfyReel's: the frame edit and its preview, the mask
 
 Each tool row in **Tools and features** has its own workflow choice once you have uploaded a workflow for its feature: pick any of them, or **Built in**. Every tool keeps its own choice and is checked only against what that tool needs. Uploading a workflow for a tool feature picks it for that tool.
 
-**Prompts** opens the instruction texts a tool sends to the model: the scene presets, relight, expressions, product mockup, text edit, panorama, subject views, inpaint and erase. Edit a text and click outside the box to save it; **Reset to built-in** brings back the original. Words in braces, such as `{0}` or `{p}`, are filled in by the tool, so keep them in your version.
+**Prompts** opens the instruction texts a tool sends to the model: the scene presets, relight, expressions, product mockup, text edit, panorama, subject views, inpaint and erase, and for the **Script node** the storyboard writing guidance, the guidance for composing final prompts and the character, scene and prop sheets. Edit a text and click outside the box to save it; **Reset to built-in** brings back the original. Words in braces, such as `{0}`, `{p}` or `{min}` and `{max}` in the storyboard guidance, are filled in by the tool, so keep them in your version. The JSON output format the Script node needs is always added after your text and is not part of what you edit.
 
 ## Install it
 

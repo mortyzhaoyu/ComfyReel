@@ -98,7 +98,7 @@ const REF_MODES: VideoMode[] = ['reference', 'imageRef', 'videoRef', 'audioRef']
 
 const AS_MODEL: Partial<Record<CustomAction, Pick<ModelDef, 'kind' | 'like' | 'modes' | 'refs'>>> = {
   generate: { kind: 'image', like: 'z-image-turbo' },
-  edit: { kind: 'image', like: 'qwen-image-2.1', refs: { image: 2 } },
+  edit: { kind: 'image', like: 'qwen-image-2.1', refs: { image: 9 } },
   video: { kind: 'video', like: 'minimax-h3', modes: ['text'] },
   animate: { kind: 'video', like: 'minimax-h3', modes: ['image', 'frames'], refs: { image: 2 } },
   refVideo: { kind: 'video', like: 'minimax-h3', modes: REF_MODES, refs: { image: 9, video: 3, audio: 3 } },
@@ -115,7 +115,7 @@ export function customModels(kind?: Kind): ModelDef[] {
     if (kind && spec.kind !== kind) return []
     const desc = t('customWorkflows.customModelDesc', t(`customWorkflows.action.${action}`))
     return (files[action] ?? []).map((file) => ({
-      id: customId(action, file), label: file.replace(/\.json$/, ''), desc, eta: 0, graphs: [], custom: action, ...spec, refs: (action === 'refVideo' && refSlots[file]) || spec.refs,
+      id: customId(action, file), label: file.replace(/\.json$/, ''), desc, eta: 0, graphs: [], custom: action, ...spec, refs: refSlots[customId(action, file)] ?? spec.refs,
     }))
   })
 }

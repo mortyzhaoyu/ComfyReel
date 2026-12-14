@@ -1,5 +1,6 @@
 {
   "script.noShots": "The model returned no shots; try again or pick another model",
+  "script.tooLong": "Too long for one shot list: the reply was cut off. Do it in episodes: pick Script writing → Story adaptation in the agent, then Storyboard each episode.",
   "script.generateShots": "Generate all shots",
   "script.generateVideos": "Generate all videos",
   "script.generateVoiceovers": "Generate voice-overs",
@@ -12,6 +13,7 @@
   "shots.fromStory": "Shot list from a story",
   "shots.fromCharacters": "Shot list from characters",
   "shots.manual": "Write the shot list yourself",
+  "shots.episodes": "Long story in episodes",
   "shots.sampleStory": "The Lighthouse in the Rain\n\nGenre: heartwarming fantasy short\nLength: 40–60 seconds\n\n[Seaside town · dusk]\nA storm is coming. Ten-year-old Lan clutches an old radio and runs up the slippery stone steps to the abandoned lighthouse.\n\n[Inside the lighthouse · night]\nIt is pitch dark. Lan switches on the radio, and her late grandfather's recorded voice says: \"Keep the light on, so the people at sea can find their way home.\"\n\n[Top of the lighthouse · night]\nShe cranks the rusty handle with all her strength; the gears turn one notch at a time. Lightning flashes, and the great lamp slowly comes alive.\n\n[Open sea · night]\nFar away, a lost fishing boat sees the beam and turns toward the harbor.\n\n[Outside the lighthouse · dawn]\nThe rain has stopped. Lan sits on the steps while the radio plays the soft sound of waves. The camera pulls back; the lighthouse stands quietly in the morning light.",
   "shots.storyPrompt": "Turn the connected story into a complete shot list",
   "shots.characterPrompt": "Write a short story starring the connected characters and turn it into a shot list",
@@ -140,6 +142,7 @@
   "p2.designPlaceholder": "Start your design",
   "p2.syncDescription": "Also update the asset description",
   "p2.current": "Current",
+  "p2.globalStyle": "Global style",
   "p2.refHint": "Drag assets, images or videos here to use them as references",
   "p2.ref.type": "Only images, videos and audio can be references",
   "p2.ref.duplicate": "Already in the reference list",

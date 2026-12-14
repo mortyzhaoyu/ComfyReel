@@ -7,6 +7,7 @@ import type { Built } from '../generation/ops'
 import { plainText } from '../generation/plainText'
 import { t } from '../platform/i18n'
 import { carriesText, outKind, textOf } from './kinds'
+import { paintedMask } from './mask'
 import { actionBuilt, assign, fill, MEDIA, missingOf, type Pool, type Sources } from './run'
 import { actionById, refId } from './store'
 
@@ -31,7 +32,7 @@ function poolOf(node: ReelNode): Pool<ReelNode> {
   return { media: Object.fromEntries(MEDIA.map((kind) => [kind, free.filter((n) => outKind(n) === kind)])), bound, texts: free.filter(carriesText) }
 }
 
-export const feeds = (node: ReelNode, def: ActionDef) => assign(def, poolOf(node))
+export const feeds = (node: ReelNode, def: ActionDef) => assign(def, poolOf(node), paintedMask(def, node.data.values ?? {})?.[0].key)
 
 export function sourcesOf(node: ReelNode): Sources {
   const pool = poolOf(node)

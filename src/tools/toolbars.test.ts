@@ -53,7 +53,7 @@ describe('toolbars', () => {
 
   it('registers every tool mode', () => {
     expect(Object.keys(MODES).sort()).toEqual([
-      'angles', 'annotate', 'audioSplit', 'breakdown', 'crop', 'element', 'erase', 'extend', 'inpaint', 'layers', 'matting', 'mockup', 'mood', 'motion', 'outpaint',
+      'actionMask', 'angles', 'annotate', 'audioSplit', 'breakdown', 'crop', 'element', 'erase', 'extend', 'inpaint', 'layers', 'matting', 'mockup', 'mood', 'motion', 'outpaint',
       'relight', 'removeObject', 'reshoot', 'rotate', 'saveVoice', 'sfx', 'speed', 'split', 'subjectModify', 'subjectReplace',
       'subtitleRegion', 'subtitleSmart', 'text', 'trim', 'trimVideo', 'videoCrop', 'videoSwitch',
     ])

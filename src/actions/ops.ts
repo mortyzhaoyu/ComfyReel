@@ -3,6 +3,7 @@ import type { ActionDef, ActionValues } from '../actionkit/types'
 import type { Inputs } from '../generation/generate'
 import type { Op, OpDef } from '../tools/ops'
 import { isMediaOut, madeKind } from './kinds'
+import { maskInput } from './mask'
 import { needOf } from './node'
 import { actionBuilt, fill, type Sources } from './run'
 import { actionById, actionRef, refId } from './store'
@@ -44,5 +45,5 @@ export const isActionOp = (op: Op | undefined): op is ActionOp => !!op && !!refI
 export function hasForm(op: Op | undefined): boolean {
   if (!isActionOp(op)) return false
   const def = opAction(op)
-  return !def || def.io.inputs.some((it) => it.kind === 'param' || (it.kind === 'text' && !it.prompt))
+  return !def || !!maskInput(def) || def.io.inputs.some((it) => it.kind === 'param' || (it.kind === 'text' && !it.prompt))
 }

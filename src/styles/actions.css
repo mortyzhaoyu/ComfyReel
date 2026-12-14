@@ -70,7 +70,11 @@
 .cr-act-picker p { margin: 0 0 6px; }
 .cr-act-hint { color: var(--muted); font-size: 13px; }
 .cr-act-link { align-self: flex-start; margin-top: 6px; padding: 4px 8px; border-radius: var(--radius-md); color: var(--muted); font-size: 13px; }
-.cr-act-link:hover { background: var(--chip-hover); color: var(--white); }
+.cr-act-link:hover:not(:disabled) { background: var(--chip-hover); color: var(--white); }
+.cr-act-link:disabled { opacity: 0.4; cursor: not-allowed; }
+.cr-act-mask { display: flex; align-items: center; gap: var(--space-sm); }
+.cr-act-mask .cr-act-link { margin-top: 0; display: inline-flex; align-items: center; gap: var(--space-sm); }
+.cr-me-prompt .cr-act-hint { padding: 0 8px; }
 
 .cr-dialog.cr-actions { width: 760px; max-width: calc(100vw - 32px); max-height: 86vh; }
 .cr-act-top { display: flex; gap: var(--space-md); }

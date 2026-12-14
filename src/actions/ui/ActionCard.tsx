@@ -4,6 +4,7 @@ import { t } from '../../platform/i18n'
 import { isActionOp, opAction } from '../ops'
 import { actionById, refId } from '../store'
 import { ACTION_UI } from './controls'
+import { MaskPaint } from './NodeParts'
 
 export function ActionCard({ node }: { node: ReelNode }) {
   const op = node.data.op
@@ -12,6 +13,7 @@ export function ActionCard({ node }: { node: ReelNode }) {
   if (!def) return <p className="cr-notice is-warn">{t('actions.gone')}</p>
   return (
     <div className="cr-act-form nodrag nopan nowheel">
+      <MaskPaint host={node} def={def} />
       <ParamsForm io={def.io} values={op.values} onChange={(values) => useReel.getState().patch(node.id, { op: { ...op, values } })} t={t} ui={ACTION_UI} />
     </div>
   )

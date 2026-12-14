@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { findAsset } from './entityRefs'
 import { t } from '../platform/i18n'
-import { blankShot, boundShot, clampDuration, isChinese, parseScript, scriptFrom, signature, spokenLines, SHOT_MAX, SHOT_MIN } from './script'
+import { blankShot, boundShot, clampDuration, isChinese, parseScript, scriptFrom, signature, scriptError, spokenLines, SHOT_MAX, SHOT_MIN } from './script'
 
 const raw = (shot: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ title: 'T', shots: [shot], ...extra })
 
@@ -66,6 +66,19 @@ describe('parseScript', () => {
   it('extracts the JSON object from surrounding text and keeps only cited assets', () => {
     const text = `Here:\n${JSON.stringify(raw({ plot: 'a', characters: ['c1'] }, { characters: [{ id: 'c1', name: 'Ann' }, { id: 'c2', name: 'Bob' }] }))}\nDone`
     expect(parseScript(text).characters.map((c) => c.id)).toEqual(['c1'])
+  })
+
+  it('points a cut-off reply to the episodes route', () => {
+    const text = JSON.stringify(raw({ plot: 'a' }, { characters: [{ id: 'c1', name: 'Ann' }] }))
+    expect(() => parseScript(text.slice(0, -20))).toThrow(t('script.tooLong'))
+    expect(() => parseScript('{"shots": [}')).toThrow(SyntaxError)
+  })
+})
+
+describe('scriptError', () => {
+  it('rewords an output token limit error', () => {
+    expect(scriptError(new Error("Claude Code: API Error: Claude's response exceeded the 32000 output token maximum."))).toBe(t('script.tooLong'))
+    expect(scriptError(new Error('boom'))).toBe('boom')
   })
 })
 

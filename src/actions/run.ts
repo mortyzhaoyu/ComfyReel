@@ -6,6 +6,7 @@ import { coerce, valueFor } from '../actionkit/values'
 import type { Built } from '../generation/ops'
 import { annotated } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
+import { paintedMask } from './mask'
 import { objectInfo } from './objectInfo'
 
 export const MEDIA: MediaKind[] = ['image', 'video', 'audio', 'model']
@@ -20,7 +21,7 @@ export interface Sources extends Pool<string> {
   prompt: string
 }
 
-export function assign<T>(def: ActionDef, pool: Pool<T>): Record<string, T> {
+export function assign<T>(def: ActionDef, pool: Pool<T>, painted?: string): Record<string, T> {
   const out: Record<string, T> = {}
   const take = (it: ActionInput, queue: T[]) => {
     const value = pool.bound[it.key] ?? queue.shift()
@@ -28,7 +29,7 @@ export function assign<T>(def: ActionDef, pool: Pool<T>): Record<string, T> {
   }
   for (const kind of MEDIA) {
     const queue = [...(pool.media[kind] ?? [])]
-    for (const it of inputsOfKind(def, kind)) take(it, queue)
+    for (const it of inputsOfKind(def, kind)) if (it.key !== painted) take(it, queue)
   }
   const texts = [...pool.texts]
   const prompt = promptInput(def.io)
@@ -37,8 +38,9 @@ export function assign<T>(def: ActionDef, pool: Pool<T>): Record<string, T> {
 }
 
 export function fill(def: ActionDef, values: ActionValues, src: Sources): ActionValues {
-  const given = assign(def, src)
-  const out: ActionValues = { ...values, ...given }
+  const painted = paintedMask(def, values)
+  const given = assign(def, src, painted?.[0].key)
+  const out: ActionValues = { ...values, ...given, ...(painted ? { [painted[0].key]: painted[1].file } : {}) }
   const prompt = promptInput(def.io)
   const text = prompt ? [given[prompt.key], src.prompt].filter(Boolean).join('\n').trim() : ''
   if (prompt && text) out[prompt.key] = text
@@ -59,5 +61,7 @@ export async function actionBuilt(def: ActionDef, values: ActionValues, src: Sou
   const info = await objectInfo().catch(() => undefined)
   const { graph, outputs } = buildPrompt(def, filled, { objectInfo: info })
   if (!outputs.length) throw new Error(t('actions.noOutput'))
+  const mask = paintedMask(def, values)?.[0]
+  if (mask && graph[mask.node]?.class_type === 'LoadImageMask') graph[mask.node].inputs.channel = 'alpha'
   return { graph, result: outputs[0].node, outputs }
 }

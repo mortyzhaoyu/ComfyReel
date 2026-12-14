@@ -6,7 +6,10 @@ import { download } from '../../platform/download'
 import { t } from '../../platform/i18n'
 import { AudioWave } from '../../nodes/AudioWave'
 import { VideoPlayer } from '../../nodes/VideoPlayer'
-import { IconAction, IconDownload, IconPlus } from '../../ui/icons'
+import { IconBrush } from '../../tools/image/ui/maskIcons'
+import { IconAction, IconDownload, IconPlus, IconTrash } from '../../ui/icons'
+import { hostValues, openBrush, paintOn, setPainted } from '../brush'
+import { maskInput, paintedMask } from '../mask'
 import { feeds } from '../node'
 import { pullable, pullOut } from '../pull'
 import { useActions } from '../store'
@@ -35,25 +38,50 @@ export const useUpstream = (id: string) => useReel((s) => {
   return s.nodes.filter((n) => from.has(n.id)).map((n) => `${n.id}:${n.data.outputs[n.data.current] ?? ''}:${n.data.text}`).join('\n')
 })
 
+export function MaskPaint({ host, def }: { host: ReelNode; def: ActionDef }) {
+  const mask = maskInput(def)
+  if (!mask) return null
+  const painted = !!paintedMask(def, hostValues(host))
+  const image = paintOn(host, def)
+  return (
+    <div className="cr-act-mask nodrag">
+      <button className="cr-act-link" disabled={!image} title={image ? undefined : t('actions.mask.noImage')} onClick={() => openBrush(image!.id, def, host)}>
+        <IconBrush size={14} />{t(painted ? 'actions.mask.repaint' : 'actions.mask.paint', mask.label)}
+      </button>
+      {painted && (
+        <button className="cr-act-icon" title={t('actions.mask.clear')} aria-label={t('actions.mask.clear')} onClick={() => setPainted(host.id, def, null)}>
+          <IconTrash size={14} />
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function ActionInputs({ node, def }: { node: ReelNode; def: ActionDef }) {
   const prompt = promptInput(def.io)
   const rows = def.io.inputs.filter((it) => isMediaKind(it.kind) || (it.kind === 'text' && it !== prompt))
   const fed = feeds(node, def)
+  const painted = paintedMask(def, node.data.values ?? {})?.[0].key
   const promptFrom = prompt && fed[prompt.key]
   if (!rows.length && !promptFrom) return null
   return (
-    <ul className="cr-act-inputs">
-      {promptFrom && <li><span>{prompt.label}</span><small>{shownName(promptFrom.data)}</small></li>}
-      {rows.map((it) => {
-        const from = fed[it.key]
-        return (
-          <li key={it.key} className={!from && it.required ? 'is-missing' : ''}>
-            <span>{it.label}{it.required ? ' *' : ''}</span>
-            <small>{from ? shownName(from.data) : t(isMediaKind(it.kind) ? 'actions.node.connect' : 'actions.node.typed', t(`actionkit.kind.${it.kind}`))}</small>
-          </li>
-        )
-      })}
-    </ul>
+    <>
+      <ul className="cr-act-inputs">
+        {promptFrom && <li><span>{prompt.label}</span><small>{shownName(promptFrom.data)}</small></li>}
+        {rows.map((it) => {
+          const from = fed[it.key]
+          const shown = it.key === painted ? t('actions.mask.painted') : from ? shownName(from.data)
+            : t(isMediaKind(it.kind) ? 'actions.node.connect' : 'actions.node.typed', t(`actionkit.kind.${it.kind}`))
+          return (
+            <li key={it.key} className={!from && it.key !== painted && it.required ? 'is-missing' : ''}>
+              <span>{it.label}{it.required ? ' *' : ''}</span>
+              <small>{shown}</small>
+            </li>
+          )
+        })}
+      </ul>
+      <MaskPaint host={node} def={def} />
+    </>
   )
 }
 

@@ -17,6 +17,26 @@ const T2I = (): PromptGraph => ({
   6: { class_type: 'SaveImage', inputs: { images: ['5', 0], filename_prefix: 'x' } },
 })
 
+const INFO = {
+  TextEncodeQwenImageEditPlus: { input: { required: { clip: [], prompt: [] }, optional: { vae: [], image1: [], image2: [], image3: [] } } },
+  VAEEncode: { input: { required: { pixels: [], vae: [] } } },
+  ReferenceLatent: { input: { required: { conditioning: [] }, optional: { latent: [] } } },
+}
+
+const EDIT3 = (): PromptGraph => ({
+  1: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'x.safetensors' } },
+  2: { class_type: 'LoadImage', inputs: { image: '' }, _meta: { title: '@image' } },
+  3: { class_type: 'LoadImage', inputs: { image: '' }, _meta: { title: '@image2' } },
+  4: { class_type: 'LoadImage', inputs: { image: '' }, _meta: { title: '@image3' } },
+  5: { class_type: 'TextEncodeQwenImageEditPlus', inputs: { prompt: '', clip: ['1', 1], vae: ['1', 2], image1: ['2', 0], image2: ['3', 0], image3: ['4', 0] }, _meta: { title: '@prompt' } },
+  6: { class_type: 'VAEEncode', inputs: { pixels: ['3', 0], vae: ['1', 2] } },
+  7: { class_type: 'ReferenceLatent', inputs: { conditioning: ['5', 0], latent: ['6', 0] } },
+  8: { class_type: 'VAEEncode', inputs: { pixels: ['2', 0], vae: ['1', 2] } },
+  9: { class_type: 'KSampler', inputs: { seed: 1, model: ['1', 0], positive: ['7', 0], latent_image: ['8', 0] } },
+  10: { class_type: 'VAEDecode', inputs: { samples: ['9', 0], vae: ['1', 2] } },
+  11: { class_type: 'SaveImage', inputs: { images: ['10', 0], filename_prefix: 'x' } },
+})
+
 const files: Record<string, unknown> = {}
 
 const setupFetch = globalThis.fetch
@@ -27,6 +47,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const path = decodeURIComponent(String(url).split('?')[0])
     if (path.startsWith('/comfyreel/workflows/')) return setupFetch(url, init)
+    if (path === '/api/object_info') return Response.json(INFO)
     const file = path.replace('/api/comfyreel/', '')
     if (file.startsWith('prefs/')) {
       if (init?.method === 'PUT') files[file] = JSON.parse(init.body as string).value
@@ -132,6 +153,37 @@ describe('custom workflow assignment', () => {
     target.data.settings = { ...target.data.settings, mode: 'reference' } as typeof target.data.settings
     const built = await buildGraph(canvas(target, [node('image', { name: 'cat', outputs: [media('cat.png')] }, 1), node('image', { name: 'dog', outputs: [media('dog.png')] }, 2)]))
     expect(built.graph[1].inputs.value).toBe('put image 1 next to image 2')
+  })
+
+  it('fills a custom edit workflow with up to as many images as it has markers, in connection order', async () => {
+    await customWorkflowCommand({ action: 'install', feature: 'edit', name: 'mine', workflow: EDIT3() })
+    const video = EDIT3()
+    delete video[4]
+    delete video[5].inputs.image3
+    video[11] = { class_type: 'SaveVideo', inputs: { video: ['10', 0], filename_prefix: 'x' } }
+    await customWorkflowCommand({ action: 'install', feature: 'refVideo', name: 'mine', workflow: video })
+    expect(modelsFor('image').find((m) => m.id === 'custom:edit:mine')?.refs).toEqual({ image: 3, video: 0, audio: 0 })
+    expect(modelsFor('video').find((m) => m.id === 'custom:refVideo:mine')?.refs).toEqual({ image: 2, video: 0, audio: 0 })
+    const images = ['a', 'b', 'c', 'd'].map((n, i) => node('image', { name: n, outputs: [media(`${n}.png`)] }, i + 1))
+    const target = () => node('image', { model: 'custom:edit:mine', prompt: 'put @a on @c' })
+    const { graph } = await buildGraph(canvas(target(), images.slice(0, 3)))
+    expect([2, 3, 4].map((id) => graph[id].inputs.image)).toEqual(['a', 'b', 'c'].map((n) => `comfyreel/${n}.png [output]`))
+    expect(graph[5].inputs.prompt).toBe('put image 1 on image 3')
+    await expect(buildGraph(canvas(target(), images))).rejects.toThrow('customWorkflows.unusedInput')
+  })
+
+  it('removes the unfilled image markers of an edit workflow with the nodes that require them', async () => {
+    await customWorkflowCommand({ action: 'install', feature: 'edit', name: 'mine', workflow: EDIT3() })
+    const one = await customModel('custom:edit:mine', { image: 'a.png [input]', prompt: 'x' })
+    expect(Object.keys(one.graph)).toEqual(['1', '2', '5', '7', '8', '9', '10', '11'])
+    expect(one.graph[5].inputs).not.toHaveProperty('image2')
+    expect(one.graph[5].inputs).not.toHaveProperty('image3')
+    expect(one.graph[5].inputs.image1).toEqual(['2', 0])
+    expect(one.graph[7].inputs).toEqual({ conditioning: ['5', 0] })
+    const two = await customModel('custom:edit:mine', { image: 'a.png [input]', image2: 'b.png [input]', prompt: 'x' })
+    expect(Object.keys(two.graph)).not.toContain('4')
+    expect(two.graph[3].inputs.image).toBe('b.png [input]')
+    expect(two.graph[7].inputs.latent).toEqual(['6', 0])
   })
 
   it('deletes a workflow and unpicks it', async () => {

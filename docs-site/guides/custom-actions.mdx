@@ -97,7 +97,7 @@ ComfyReel places each action by its required media inputs:
 | Required media inputs | Where it appears |
 |---|---|
 | None | The model list of image, video or audio nodes, by the kind of its first output. Its settings open from the node's settings button. |
-| One | The **Actions** menu in the toolbar of nodes of that kind. Picking it makes a new node linked from the selected one, like the built-in tools. An action with settings, a prompt or more inputs opens its form first; press Generate when it is ready. |
+| One | The **Actions** menu in the toolbar of nodes of that kind. Picking it makes a new node linked from the selected one, like the built-in tools. An action with settings, a prompt or more inputs opens its form first; press Generate when it is ready. An action with a mask input opens a brush on the picture first (see [Paint a mask](#paint-a-mask)). |
 | Two or more | A **Custom** node. |
 
 Every action can also be added as a **Custom** node: double-click the canvas (or press Tab), open **Custom actions** and pick it.
@@ -112,6 +112,37 @@ A Custom node shows the action's prompt box, its settings, the inputs it takes w
 - **Change action** (the arrows button) lets you pick another action for the node. When an action is deleted, its nodes keep their results and ask you to pick another one.
 
 Results stay on the canvas like any other result, also when they come from a preview node.
+
+## Paint a mask
+
+An inpaint workflow can take its mask from a brush in ComfyReel. You paint the area right on the picture, the same way as with the built-in inpaint tool.
+
+### Prepare the workflow
+
+In ComfyUI you paint the mask in the Mask Editor of the Load Image node that holds the picture. ComfyReel fills each Load Image with one file, so the mask needs a loader of its own:
+
+1. Keep one **Load Image** for the original picture. Tick its image as an input and turn on **Required**.
+2. Add a second loader for the mask: **Load Image** or **Load Image (as Mask)**.
+3. Wire its MASK output where the Mask Editor mask went before, for example the mask input of **Crop For Inpaint**, **VAE Encode (for Inpainting)** or **Set Latent Noise Mask**.
+4. Export the workflow, load it as an action, tick the mask loader's image as an input and turn on **Mask**.
+
+Leave **Required** off on the mask when the action also runs without one; the action then stays in the toolbar **Actions** menu. Turn it on when the action needs a mask; the action then becomes a **Custom** node. A required mask that is neither painted nor connected is listed as missing, like any other input.
+
+### Where the brush appears
+
+- **Toolbar Actions menu.** Picking the action opens a brush on the selected picture, with brush, box, eraser, size, undo and redo. The panel under the picture holds the action's prompt and settings, if it has any. Press **Generate** to make the new node. With nothing painted, the action runs without a mask.
+- **The node of the action.** The new node from the toolbar and a Custom node both show **Paint** with the mask input's name. It opens the brush on the picture connected to the main image input. Press **Use mask** to keep the painting with the node. **Repaint** opens the brush again with your strokes, and the bin button clears them. Every run of the node uses the saved mask.
+
+A painted mask fills the mask input. Connected pictures then go to the other inputs. To use a connected picture as the mask, clear the painted one.
+
+### What the mask file holds
+
+ComfyReel uploads a PNG of the picture's size in which the painted area is transparent. **Load Image** turns transparency into its MASK output, so the painted area is the masked area. On **Load Image (as Mask)**, ComfyReel sets the channel to alpha for a painted mask.
+
+A connected picture goes to the loader as it is:
+
+- **Load Image** reads its MASK from transparency. An opaque black-and-white picture gives an empty mask.
+- **Load Image (as Mask)** reads the channel set in the workflow. Set it to red to use a black-and-white picture: white is the masked area.
 
 ## Manage actions
 
@@ -137,4 +168,4 @@ The ComfyReel Agent sees your actions:
 
 - An action runs on the ComfyUI instance you pick under **Run on**, like the built-in features; the nodes in the workflow must be installed there.
 - Keep the workflow small and finished: export exactly what should run, with the output nodes you want.
-- A mask input is a plain image input on the canvas: connect a black-and-white picture to it.
+- Paint a mask input with the brush, or connect a picture to it as described in [What the mask file holds](#what-the-mask-file-holds).

@@ -2,7 +2,7 @@ import { attachedPrompt } from './attachment'
 import { shotListFrom } from '../tools/video/breakdown'
 import { camerasDeferred, stripCameras, withCameras } from './cameraPresets'
 import { annotated, loadNamed } from '../platform/comfy/api'
-import { applySteps, customModel, tooManyRefs, type Adapt } from './customWorkflows'
+import { applySteps, customModel, type Adapt } from './customWorkflows'
 import { SLOT_MARKERS, type CustomValues } from './customMarkers'
 import { t } from '../platform/i18n'
 import { directionPrompt } from '../direction/direction'
@@ -114,14 +114,13 @@ async function imageGraph(node: NodeOf<'image'>, inputs: Inputs, loras: LoraPick
   const { model, settings } = node.data
   if (settings.background === 'keep' && inputs.images.length) inputs = { ...inputs, prompt: `${inputs.prompt}\n${KEEP_BACKGROUND}` }
   const [width, height] = imageSize(settings)
-  const [source, second, ...extra] = inputs.images
+  const [source] = inputs.images
   const action = customOf(model)
   if (action === 'edit') {
     if (!source) throw new Error(t('customWorkflows.needsImages'))
-    return customModel(model, {
-      image: annotated(source), image2: second && annotated(second), prompt: resolveMentions(inputs.prompt, inputs.names, NATURAL_REFS), width, height, count: settings.count,
-    }, (g, markers) => {
-      if (extra.length) throw tooManyRefs()
+    const values: CustomValues = { prompt: resolveMentions(inputs.prompt, inputs.names, NATURAL_REFS), width, height, count: settings.count }
+    inputs.images.forEach((src, i) => { values[SLOT_MARKERS.image[i]] = annotated(src) })
+    return customModel(model, values, (g, markers) => {
       applySteps(g, settings.steps, markers.steps)
       chainLoras(g, loras, markers.unet)
     })

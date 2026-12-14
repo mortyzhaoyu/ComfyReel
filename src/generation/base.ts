@@ -33,7 +33,8 @@ function customBased({ graph, markers, result, file }: Resolved, count: number, 
     else fanOut(graph, markers.prompt!, result, Array<string>(count).fill(texts[0]), setPrompt)
   }
   const video = graph[result].inputs.video as Link | undefined
-  return { graph, result, custom: file, inner: Object.keys(graph), image: markers.image ?? null, refs: markers.image2 ? [markers.image2] : [], sampler: samplerOf(graph, result), video }
+  const refs = markers.image2 && graph[markers.image2] ? [markers.image2] : []
+  return { graph, result, custom: file, inner: Object.keys(graph), image: markers.image ?? null, refs, sampler: samplerOf(graph, result), video }
 }
 
 const countNeeds = (count: number, variants: string[]): Need[] => (variants.length > 1 ? ['fanout'] : count > 1 ? ['batch'] : [])

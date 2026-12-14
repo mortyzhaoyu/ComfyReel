@@ -431,7 +431,6 @@
   "customWorkflows.noOutputNode": "The workflow has no output node (such as Save Image, Save Video or Save Audio), so ComfyUI will not run it.",
   "customWorkflows.warned": "{0}: {1}",
   "customWorkflows.deleteConfirm": "Delete the uploaded workflow \"{0}\"? Tools that use it go back to the built-in workflow; nodes that use it as their model need another model.",
-  "customWorkflows.tooManyRefs": "A custom image edit workflow takes up to two images.",
   "customWorkflows.outputNeedsFrames": "The result node {0} needs a video or images input.",
   "customWorkflows.noSizeWidgets": "@size node {0} needs width and height widgets.",
   "customWorkflows.noTextWidget": "@prompt node {0} has no text widget to fill. If its text comes from another node, title that node @prompt instead.",
@@ -724,5 +723,12 @@
   "toolPrompt.clipEditArea": "Boxed, brushed or whole-clip edits on Wan VACE or your workflow: {0} is what the changed area shows now (English, from the agent)",
   "toolPrompt.clipEditH3": "Marked edits on MiniMax H3, which sees the edited frame as <Picture 1>: {0} is what the part or area becomes",
   "toolPrompt.clipEditWhole": "Whole-clip edits on MiniMax H3: {kind}, {what}, {kept}, {changed} and {detail} are filled by the agent from the frame before and after the edit",
-  "toolPrompt.firstFrame": "The reference frame edit: {0} is the instruction as written"
+  "toolPrompt.firstFrame": "The reference frame edit: {0} is the instruction as written",
+  "customWorkflows.tool.script": "Script node",
+  "customWorkflows.fixed.agent": "The storyboard and the final prompts are written by the agent's model; the asset sheets go to the image node's model.",
+  "toolPrompt.storyboard": "Storyboard writing: how shots are split and how characters, scenes and props are described ({min} and {max} = shortest and longest shot in seconds). ComfyReel adds the JSON format after it",
+  "toolPrompt.compose": "Final prompts composed with the agent: how image_prompt and video_prompt are written. ComfyReel adds the JSON format after it",
+  "toolPrompt.sheet.character": "Character sheet, added after the character description",
+  "toolPrompt.sheet.scene": "Scene sheet, added after the scene description",
+  "toolPrompt.sheet.prop": "Prop sheet, added after the prop description"
 }

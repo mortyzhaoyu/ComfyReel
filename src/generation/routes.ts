@@ -68,6 +68,7 @@ export const ROUTES: Route[] = [
   { id: 'titleCard', group: 'other', builtin: QWEN_EDIT, uses: 'edit', when: REF },
   { id: 'titleMotion', group: 'other', builtin: H3, uses: 'animate', when: [{ case: 'footage', needs: ['last'] }, { case: 'noFootage', needs: ['!last'] }] },
   { id: 'longVideo', group: 'other', builtin: H3, fixed: 'guides' },
+  { id: 'script', group: 'other', builtin: 'ComfyReel Agent', fixed: 'agent' },
 ]
 
 /** The workflow picked for a tool: the file, and its graph once read. */
