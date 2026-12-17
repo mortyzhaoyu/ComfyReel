@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs'
 import { extname, resolve, sep } from 'node:path'
 import type { Plugin, ProxyOptions } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -39,9 +39,17 @@ const assets = (): Plugin => ({
   },
 })
 
+const globs = (): Plugin => ({
+  name: 'comfyreel-glob-cache',
+  configureVitest: ({ defineCacheKeyGenerator }) => {
+    const tree = readdirSync(resolve(import.meta.dirname, 'src'), { recursive: true }).join()
+    defineCacheKeyGenerator(({ sourceCode }) => sourceCode.includes('import.meta.glob') && tree)
+  },
+})
+
 export default defineConfig({
   base: '/comfyreel/',
-  plugins: [react(), assets()],
+  plugins: [react(), assets(), globs()],
   server: {
     proxy: {
       '/api': comfy(),

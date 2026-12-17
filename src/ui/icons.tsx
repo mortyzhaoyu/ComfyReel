@@ -61,6 +61,7 @@ export const IconPause = ({ size = 16 }: P) => (
 )
 export const IconUndo = ({ size = 16 }: P) => stroke(size, <path d="M7 4.5L3.5 8 7 11.5M3.5 8h8a4.5 4.5 0 010 9H8" />)
 export const IconRedo = ({ size = 16 }: P) => stroke(size, <path d="M13 4.5L16.5 8 13 11.5M16.5 8h-8a4.5 4.5 0 000 9H12" />)
+export const IconDropper = ({ size = 18 }: P) => stroke(size, <path d="M13 3.5l3.5 3.5-2 2-3.5-3.5zM11.8 6.8L5 13.6V15h1.4l6.8-6.8M4 16l1-1" />)
 export const IconSplit = ({ size = 16 }: P) => stroke(size, <path d="M10 2.5v15M3 6h4.5v8H3M17 6h-4.5v8H17" />)
 export const IconTrimLeft = ({ size = 16 }: P) => stroke(size, <path d="M7 3v14M10 6h7v8h-7M3 8l2 2-2 2" />)
 export const IconTrimRight = ({ size = 16 }: P) => stroke(size, <path d="M13 3v14M10 6H3v8h7M17 8l-2 2 2 2" />)

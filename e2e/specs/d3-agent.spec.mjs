@@ -1,5 +1,5 @@
 import { T } from '../lib/env.mjs'
-import { composition, director, expect, openEditor, openNav, summary, test } from '../lib/d3.mjs'
+import { composition, director, expect, field, openEditor, openNav, saved, setBox, summary, test, treeRow } from '../lib/d3.mjs'
 
 const STAGE = (image) => [
   { op: 'add_character', ref: 'alice', body: 'female', at: { x: -0.5, z: 0.4 }, facing: 'right', pose: 'think', color: '#ff0000' },
@@ -104,11 +104,37 @@ test('director_apply capture and record put images and a video on the canvas', a
 
 test('director_apply works on the open editor and capture uses its engine', async ({ reel, page }) => {
   const { id } = await director(reel)
-  const res = await reel.mcp('director_apply', { target_node: id, commands: [{ op: 'add_character', ref: 'x', at: { x: 0, z: 0.3 } }, { op: 'capture', ref: 'director-main-camera' }] })
+  const { revision } = await reel.mcp('director_apply', { target_node: id, commands: [{ op: 'read' }] })
+  const res = await reel.mcp('director_apply', { target_node: id, base_revision: revision, commands: [{ op: 'add_character', ref: 'x', at: { x: 0, z: 0.3 } }, { op: 'capture', ref: 'director-main-camera' }] })
   expect(res.outputs[0].nodes).toHaveLength(1)
   await openNav(page, 'scene')
-  await expect(page.locator('.d3-tree-row', { hasText: (await summary(reel, id)).characters[0].label })).toBeVisible()
+  const added = (await summary(reel, id)).characters.find((c) => c.id === res.ref_ids.x)
+  await expect(page.locator('.d3-tree-row', { hasText: added.label })).toBeVisible()
   expect((await summary(reel, id)).cameras[0].id).toBe('director-main-camera')
+})
+
+test('animate_camera from the director chat replaces the camera path with its keys', async ({ reel, page }) => {
+  const { id } = await director(reel)
+  await page.locator(`.d3-toolbar .d3-tool[title="${T('d3t.timeline')}"]`).click()
+  const row = page.locator('.d3t-group').filter({ has: page.locator('.d3t-name', { hasText: new RegExp(`^${T('d3t.mainCamera')}$`) }) })
+  await row.locator('.d3t-draw').click()
+  await page.locator('.d3t-menu.is-up button', { hasText: T('d3t.draw.ring') }).dispatchEvent('click')
+  await expect(row.locator('.d3t-draw')).toHaveClass(/is-bound/)
+  await saved(reel, id, (c) => [!!c.animation.cameraTracks[0].motionPathId, c.animation.motionPaths.length], [true, 1])
+  await openNav(page, 'scene')
+  await treeRow(page, T('d3.cameraLabel', 1)).click()
+  await page.locator('.d3-tabs button', { hasText: T('d3.tabAttrs') }).click()
+  await setBox(page.locator('.d3t-time .d3-num input').first(), 2)
+  const shown = () => field(page, T('d3.position')).locator('.d3-num input').evaluateAll((els) => els.map((el) => Number(el.value)))
+  const onPath = await shown()
+  await page.locator('.d3t-composer input').fill(`D3CAMKEYS 从远景推到近景 ${reel.tag}`)
+  await page.locator('.d3t-composer input').press('Enter')
+  await saved(reel, id, (c) => [c.animation.cameraTracks[0].motionPathId ?? null, c.animation.motionPaths.length, c.animation.cameraTracks[0].keyframes.map((k) => k.time)], [null, 0, [0, 4]])
+  const [a, b] = (await composition(reel, id)).animation.cameraTracks[0].keyframes.map((k) => k.position)
+  const mid = ['x', 'y', 'z'].map((k) => (a[k] + b[k]) / 2)
+  await expect.poll(async () => Math.max(...(await shown()).map((v, i) => Math.abs(v - mid[i])))).toBeLessThan(0.02)
+  expect(await shown()).not.toEqual(onPath)
+  await expect(row.locator('.d3t-key').first()).toBeVisible()
 })
 
 test('director_code reads and writes the Code panel script, trusted or not', async ({ reel, page }) => {

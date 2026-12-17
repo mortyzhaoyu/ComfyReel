@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import os
 
 import av
 import numpy as np
 import pytest
 from PIL import Image
 
+from ComfyReel.nodes import timeline
 from ComfyReel.nodes.timeline import ReelTimeline, media_path
 from ComfyReel.nodes.timeline.layers import STILL, motion
 
@@ -236,3 +238,13 @@ def test_text_motion_curves():
 def test_rejects_paths_outside_comfy_folders(fresh_user_dir):
     with pytest.raises(ValueError):
         media_path("../../secret.mp4 [output]")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="drive letters")
+def test_accepts_media_when_a_comfy_folder_is_on_another_drive(fresh_user_dir, monkeypatch):
+    clip = fresh_user_dir / "output" / "a.mp4"
+    clip.parent.mkdir(parents=True, exist_ok=True)
+    clip.write_bytes(b"x")
+    drive = "Q:" if clip.drive.upper() != "Q:" else "R:"
+    monkeypatch.setattr(timeline, "ROOTS", (lambda: drive + os.sep + "input", *timeline.ROOTS))
+    assert media_path("a.mp4 [output]") == os.path.realpath(clip)

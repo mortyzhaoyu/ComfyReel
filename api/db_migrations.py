@@ -5,6 +5,12 @@ import sqlite3
 from sqlalchemy import Engine
 
 
+def add_folder_cover(engine: Engine) -> None:
+    with engine.begin() as conn:
+        if "cover" not in {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(comfyreel_folders)")}:
+            conn.exec_driver_sql("ALTER TABLE comfyreel_folders ADD COLUMN cover VARCHAR")
+
+
 def migrate_folders(engine: Engine, path: str) -> None:
     """Moves folders from JSON rows in comfyreel_asset_folders to comfyreel_folders, and a subject's kind and folder to columns.
 

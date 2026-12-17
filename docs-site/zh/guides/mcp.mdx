@@ -25,10 +25,10 @@ claude mcp add --transport http comfyreel "http://127.0.0.1:8188/comfyreel/mcp?p
 
 | 分组 | 工具 |
 |---|---|
-| 查看 | `server_info`、`get_canvas`、`view_nodes`、`list_models`、`focus` |
+| 查看 | `server_info`、`get_canvas`（传 `ids` 只看这几个节点）、`read_text`、`view_nodes`、`list_models`、`focus` |
 | 搭建 | `add_node`（text、image、video、audio、script、edit；`url` 可把对话里上传的附件放成图片、视频或音频节点）、`update_node`、`connect`、`delete_nodes`、`group_nodes` |
 | 生成 | `run_nodes`、`wait_nodes`、`apply_tool`（高清、抠图、扩图、多角度、打光、全景、图层分离、场景预设、视频高清、音视频分离、静音、截取、音轨分离、去字幕、主体消除、改文字） |
-| 剧本 | `create_script`、`script_action`（准备资产、生成分镜、视频、配音）、`read_screenplay`、`write_screenplay` |
+| 剧本 | `create_script`、`script_action`（准备资产、生成分镜、视频、配音）、`read_script`（分镜表的镜头列表，或指定镜头的全部内容）、`read_screenplay`、`write_screenplay` |
 | 智能剪辑 | `assemble_cut`（按镜头顺序拼剧本的视频，带配音、配乐和转场）、`get_timeline`、`edit_timeline`、`add_subtitles`、`add_transition` |
 | 视频分析 | `analyze_video`（镜头切换和联系表）、`extract_frames` |
 | 3D 导演台 | `director_apply`（角色、道具、机位、环境、动画、截图、录制）、`director_code` |

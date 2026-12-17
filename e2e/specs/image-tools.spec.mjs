@@ -146,7 +146,10 @@ test('rotate 90 degrees and save', async ({ reel, page }) => {
 
 test('annotate with a box and save it onto the picture', async ({ reel, page }) => {
   const { before } = await source(reel)
+  await page.evaluate(() => { window.EyeDropper = class { open = async () => ({ sRGBHex: '#12AB34' }) } })
   await reel.bar().getByRole('button', { name: T('tb.annot.title') }).click()
+  await reel.bar().getByRole('button', { name: T('tb.annot.pick') }).click()
+  await expect(reel.bar().locator('.cr-annot-color.is-active')).toHaveAttribute('title', '#12ab34')
   await reel.bar().getByRole('button', { name: T('tb.annot.box') }).click()
   await stroke(page, page.locator('.cr-annot canvas, canvas.cr-annot').first())
   await page.locator('.cr-tb-save').click()

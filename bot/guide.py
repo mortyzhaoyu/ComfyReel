@@ -78,6 +78,7 @@ AGENT_GUIDE = (
 CORE_MCP_TOOLS = [
     "server_info",
     "get_canvas",
+    "read_text",
     "view_nodes",
     "list_models",
     "add_node",
@@ -91,6 +92,7 @@ CORE_MCP_TOOLS = [
     "create_script",
     "script_action",
     "read_screenplay",
+    "read_script",
     "write_screenplay",
     "get_timeline",
     "edit_timeline",

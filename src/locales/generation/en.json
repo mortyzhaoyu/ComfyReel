@@ -149,6 +149,7 @@
   "preset.hint.product_setting_sheet": "Generate a product design sheet of the connected image, or from text",
   "ref.fromCanvas": "Pick on canvas",
   "ref.upload": "Upload",
+  "ref.library": "From library",
   "ref.tab.subjects": "Subjects",
   "ref.tab.history": "History",
   "ref.empty.subjects": "No subjects yet",

@@ -108,3 +108,27 @@ test('a video plays while the pointer rests on it unless play on hover is off in
   await expect.poll(playing).toBe(true)
   await page.mouse.move(5, 300)
 })
+
+test('links of a selected node show the moving light unless it is off in settings', async ({ reel, page }) => {
+  await reel.start()
+  const { id } = await reel.mcp('add_node', { kind: 'text', text: 'a' })
+  await reel.mcp('add_node', { kind: 'image', inputs: [id] })
+  const flip = async (on) => {
+    await page.locator('.cr-topbar .cr-logo').first().click()
+    await page.locator('.cr-zoom-menu button', { hasText: T('settings.title') }).first().click()
+    const box = page.locator('.cr-settings .cr-pref', { hasText: T('controls.edgeFlow') }).locator('input')
+    await box.evaluate((el) => el.click())
+    await expect(box).toBeChecked({ checked: on })
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.cr-settings')).toBeHidden()
+  }
+  await reel.select(id)
+  await expect(page.locator('.cr-edge-flow')).toHaveCount(1)
+  await flip(false)
+  await reel.select(id)
+  await expect(page.locator('.react-flow__edge-path.is-lit')).toHaveCount(1)
+  await expect(page.locator('.cr-edge-flow')).toHaveCount(0)
+  await flip(true)
+  await reel.select(id)
+  await expect(page.locator('.cr-edge-flow')).toHaveCount(1)
+})

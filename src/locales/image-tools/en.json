@@ -79,6 +79,7 @@
   "tb.annot.box": "Box",
   "tb.annot.text": "Text",
   "tb.annot.width": "Width",
+  "tb.annot.pick": "Pick a color from the screen",
   "tb.rotate.title": "Rotate and flip",
   "tb.rotate.angle": "Angle",
   "tb.rotate.turn": "Rotate 90°",

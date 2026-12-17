@@ -20,6 +20,8 @@ import { askAgain } from '../platform/llm'
 import { t } from '../platform/i18n'
 import { rememberUse } from './lastUsed'
 import { pendingAsset, rerunAsset } from '../charstudio/assets'
+import { isModelLoader, weightUsers } from './weights'
+import { linkedCharacters, markUsed } from '../library/recent'
 
 const AGENT_JOB = 'agent-'
 
@@ -61,18 +63,6 @@ const loaders = new Map<string, Set<string>>()
 const modelLoaders = new Map<string, Set<string>>()
 const modelUsers = new Map<string, Set<string>>()
 const ticked = new Map<string, Set<string>>()
-
-/** Loader nodes that read model weights, as opposed to LoadImage / LoadVideo / LoadAudio. */
-export const isModelLoader = (classType: string) => /Loader|Load(Checkpoint|Diffusion|Model)/.test(classType) && !/^Load(Image|Video|Audio)/.test(classType)
-
-const isLinkTo = (v: unknown, ids: Set<string>) => Array.isArray(v) && typeof v[0] === 'string' && ids.has(v[0])
-
-/** Nodes that load a model's weights when they start: samplers and text encoders fed by a model loader (VAE loads are quick and left out). */
-export function weightUsers(graph: PromptGraph): Set<string> {
-  const heavy = new Set(Object.keys(graph).filter((k) => isModelLoader(graph[k].class_type) && !/VAE/.test(graph[k].class_type)))
-  return new Set(Object.keys(graph).filter((k) => !heavy.has(k) && ((/Sampler/.test(graph[k].class_type) && ('guider' in graph[k].inputs || 'model' in graph[k].inputs))
-    || Object.values(graph[k].inputs).some((v) => isLinkTo(v, heavy)))))
-}
 
 /** Whether `node` of the prompt is loading weights: a model loader, or a weight user that has not ticked its progress yet. */
 const loadingIn = (promptId: string, node: string) => !!modelLoaders.get(promptId)?.has(node) || (!!modelUsers.get(promptId)?.has(node) && !ticked.get(promptId)?.has(node))
@@ -395,6 +385,7 @@ async function start(nodeId: string, on?: string) {
     }
     patch(nodeId, { job: { id: ids[0], started: Date.now(), result: first.result, queue: ids.slice(1), outputs: first.outputs, ...(isEdit(node) ? { target: newNodeId('video') } : {}) }, genKey })
     ids.forEach((id) => void follow(nodeId, id, first.result))
+    void markUsed(linkedCharacters(node))
   } catch (e) {
     patch(nodeId, await failure(e))
   }

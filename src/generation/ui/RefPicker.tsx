@@ -7,6 +7,10 @@ import { REF_MIME } from '../../canvas/refDrag'
 import { t } from '../../platform/i18n'
 import { loadHistory, loadSubjects, subjectLink, useHistory, useLibrary } from '../../library/library'
 import { loadCast, useCast } from '../../library/builtinCast'
+import { recentFirst } from '../../library/recent'
+import { recordUploads } from '../../library/uploads'
+import { IconManage } from '../../library/ui/libraryIcons'
+import { useUi } from '../../canvas/ui/uiState'
 import { outKind } from '../../actions/kinds'
 import { currentOutput, isKind, upstream, useReel, type ReelNode } from '../../canvas/store'
 import { focusNodes } from '../../canvas/ui/viewMoves'
@@ -25,6 +29,8 @@ import { textTip, ThumbMedia } from './RefThumb'
 
 const IconSwap = () => stroke(14, <path d="M4 7h11l-3-3M16 13H5l3 3" />)
 
+const AudioIcon = KIND_ICONS.audio
+
 const TABS = ['subjects', 'history'] as const
 const SHOWN = 60
 
@@ -35,7 +41,7 @@ function Assets({ node, onDone }: { node: ReelNode; onDone: () => void }) {
   const cast = useCast((s) => s.cast)
   useEffect(() => { void loadSubjects(); void loadHistory(); void loadCast() }, [])
   const items = tab === 'subjects'
-    ? [...subjects, ...cast].map((s) => ({ key: s.id, src: s.image, kind: 'image' as const, name: s.name, subject: subjectLink(s) }))
+    ? [...recentFirst(subjects), ...cast].map((s) => ({ key: s.id, src: s.image, kind: 'image' as const, name: s.name, subject: subjectLink(s) }))
     : entries.filter((e) => accepted(node).includes(e.kind)).slice(0, SHOWN).map((e) => ({ key: e.src, src: e.src, kind: e.kind, name: e.name, subject: undefined }))
   return (
     <>
@@ -46,7 +52,9 @@ function Assets({ node, onDone }: { node: ReelNode; onDone: () => void }) {
       <div className="cr-ref-grid">
         {items.map((it) => (
           <button key={it.key} title={it.name} onClick={() => { addRef(node, it.src, it.kind, it.name, it.subject); onDone() }}>
-            {it.kind === 'video' ? <video src={it.src} muted preload="metadata" /> : it.kind === 'audio' ? <span className="cr-ref-audio">{(() => { const Icon = KIND_ICONS.audio; return <Icon size={20} /> })()}<small>{it.name}</small></span> : <img src={it.src} loading="lazy" />}
+            {it.kind === 'video' ? <video src={it.src} muted preload="metadata" />
+              : it.kind === 'audio' ? <span className="cr-ref-audio"><AudioIcon size={20} /><small>{it.name}</small></span>
+                : <img src={it.src} loading="lazy" />}
           </button>
         ))}
       </div>
@@ -60,7 +68,7 @@ export function RefPicker({ node }: { node: ReelNode }) {
   const close = () => setOpen(false)
   const upload = () => {
     close()
-    void pickFiles(accepted(node).map((k) => `${k}/*`).join(','), true).then((files) => linkUpstream(node, files.slice(0, 9)))
+    void pickFiles(accepted(node).map((k) => `${k}/*`).join(','), true).then((files) => linkUpstream(node, recordUploads(files.slice(0, 9))))
   }
   return (
     <>
@@ -69,6 +77,7 @@ export function RefPicker({ node }: { node: ReelNode }) {
         <div className="cr-ref-actions">
           <button onClick={() => { close(); startPick(node.id) }}><IconCanvas />{t('ref.fromCanvas')}</button>
           <button onClick={upload}><IconUpload size={16} />{t('ref.upload')}</button>
+          <button onClick={() => { close(); useUi.setState({ panel: 'history', library: 'history', pickTo: { refs: node.id } }) }}><IconManage />{t('ref.library')}</button>
         </div>
         <Assets node={node} onDone={close} />
       </Popover>

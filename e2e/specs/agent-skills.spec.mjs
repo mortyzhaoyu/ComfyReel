@@ -11,6 +11,7 @@ const library = (page) => page.locator('.cr-skill-browser')
 const detail = (page) => page.locator('.cr-skill-detail')
 const editor = (page) => page.locator('.cr-skill-edit')
 const toast = (page) => page.locator('.cr-canvas-toast')
+const LONG_NOTES = `# 附加笔记 v2\n${'雪'.repeat(30000)}`
 const chip = (page) => page.locator('.cr-composer .cr-skill-chip')
 
 function file(name, text) {
@@ -41,6 +42,8 @@ async function startChat(page) {
   }
 }
 
+test.describe.configure({ mode: 'default' })
+
 test.afterEach(async () => {
   await dropSkills('agtdraft')
   await dropSkills('agtupdate')
@@ -52,8 +55,8 @@ test('the skill library: tabs, categories, type filter, search, details, favorit
   await openLibrary(page)
   const lib = library(page)
   await lib.locator('.cr-skill-cats button', { hasText: T('skills.category.drama') }).click()
-  await expect(lib.locator('.cr-skill-card')).toHaveCount(1)
-  await expect(lib.locator('.cr-skill-card b')).toHaveText('故事成短剧')
+  await expect(lib.locator('.cr-skill-card', { hasText: '卡点混剪' })).toHaveCount(0)
+  await expect(lib.locator('.cr-skill-card', { hasText: '故事成短剧' })).toBeVisible()
   await lib.locator('.cr-skill-type-filter select').selectOption('audio')
   await expect(lib.locator('.cr-side-empty')).toHaveText(T('skills.none'))
   await lib.locator('.cr-skill-type-filter select').selectOption('')
@@ -203,9 +206,9 @@ test('create a skill from scratch: required fields, file tree, upload, optimize 
   await ed.locator('.cr-skill-upload').hover()
   const again = page.waitForEvent('filechooser')
   await page.locator('.cr-skill-upload-menu').getByRole('button', { name: T('skills.uploadFile'), exact: true }).click()
-  await (await again).setFiles(file('notes.md', '# 附加笔记 v2'))
+  await (await again).setFiles(file('notes.md', LONG_NOTES))
   await page.locator('.cr-ask-dialog').getByRole('button', { name: T('skills.replace') }).click()
-  await expect(ed.locator('.cr-skill-editor textarea')).toHaveValue('# 附加笔记 v2')
+  await expect(ed.locator('.cr-skill-editor textarea')).toHaveValue(LONG_NOTES)
   await ed.getByTitle(T('skills.expand')).click()
   await expect(page.locator('.cr-skill-expanded .cr-skill-tree')).toBeVisible()
   await page.locator('.cr-skill-expanded').getByTitle(T('skills.collapse')).click()

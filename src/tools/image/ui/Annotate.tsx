@@ -5,7 +5,8 @@ import { derive } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
 import { loadImage, uploadCanvas } from '../../../platform/media'
 import type { ReelNode } from '../../../canvas/store'
-import { IconArrow, IconClose, IconRedo, IconType, IconUndo } from '../../../ui/icons'
+import { canPickColor, pickScreenColor } from '../../../ui/eyeDropper'
+import { IconArrow, IconClose, IconDropper, IconRedo, IconType, IconUndo } from '../../../ui/icons'
 import { IconBox, IconPen } from '../../ui/icons'
 import { IconBtn, Sep } from '../../ui/Bar'
 import { useTool, useUndoKeys } from '../../mode'
@@ -340,6 +341,10 @@ export function AnnotateBar({ node, src }: { node: ReelNode; src: string }) {
       setBusy(false)
     }
   }
+  const drop = async () => {
+    const picked = await pickScreenColor()
+    if (picked) set({ color: picked })
+  }
   return (
     <>
       <button className="cr-tb-btn" onClick={close}><IconClose size={16} /><span>{t('tb.annot.title')}</span></button>
@@ -347,6 +352,8 @@ export function AnnotateBar({ node, src }: { node: ReelNode; src: string }) {
       {KINDS.map(([k, Icon]) => <IconBtn key={k} icon={<Icon />} title={t(`tb.annot.${k}`)} active={kind === k} onClick={() => set({ kind: k })} />)}
       <Sep />
       {COLORS.map((c) => <button key={c} className={`cr-annot-color${c === color ? ' is-active' : ''}`} style={{ background: c }} title={c} onClick={() => set({ color: c })} />)}
+      {!COLORS.includes(color) && <button className="cr-annot-color is-active" style={{ background: color }} title={color} />}
+      {canPickColor() && <IconBtn icon={<IconDropper />} title={t('tb.annot.pick')} onClick={() => void drop()} />}
       <input className="cr-tb-range" type="range" min={1} max={40} value={width} title={t('tb.annot.width')} onChange={(e) => set({ width: Number(e.target.value) })} />
       <Sep />
       <IconBtn icon={<IconUndo />} title={t('tb.undo')} disabled={!past.length} onClick={undoShape} />

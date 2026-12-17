@@ -320,12 +320,13 @@ class LocalLlmProvider(AgentProvider):
                         except _NET_ERRORS as e:
                             result_text = f"[error] {type(e).__name__}: {e}"
                             tool_failed = True
-                        if len(result_text) > TOOL_RESULT_CAP:
-                            result_text = (
-                                result_text[:TOOL_RESULT_CAP]
-                                + f"\n…[truncated {len(result_text) - TOOL_RESULT_CAP} chars]")
+                        shown = result_text
+                        if len(shown) > TOOL_RESULT_CAP:
+                            shown = (
+                                shown[:TOOL_RESULT_CAP]
+                                + f"\n…[truncated {len(shown) - TOOL_RESULT_CAP} chars]")
                         await emit(BotEvent(
-                            t="tool_result", name=name, text=result_text,
+                            t="tool_result", name=name, text=shown,
                             id=tc_id, is_error=tool_failed))
                         messages.append({
                             "role": "tool",

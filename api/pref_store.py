@@ -4,7 +4,7 @@ from . import db
 from .db import Pref
 from .project_store import now_ms
 
-KEYS = {"voice-favs", "mark-uploads", "fonts", "toolbar", "toolbar-picks", "director-precise", "skill-favorites", "camera-favorites", "material-favorites", "material-recent", "asset-tags", "subject-views", "lora-favorites", "tool-workflows", "tool-prompts", "default-resolution", "default-video-resolution"}
+KEYS = {"voice-favs", "mark-uploads", "fonts", "toolbar", "toolbar-picks", "director-precise", "skill-favorites", "camera-favorites", "material-favorites", "material-recent", "asset-tags", "media-asset-tags", "subjects-to-assets", "subject-views", "lora-favorites", "tool-workflows", "tool-prompts", "default-resolution", "default-video-resolution"}
 
 
 def get_pref(user: str, key: str):

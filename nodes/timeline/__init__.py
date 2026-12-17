@@ -1,6 +1,7 @@
 import json
 import os
 from fractions import Fraction
+from pathlib import Path
 
 import av
 import numpy as np
@@ -24,7 +25,7 @@ ROOTS = (folder_paths.get_input_directory, folder_paths.get_output_directory, fo
 
 def media_path(name: str) -> str:
     path = os.path.realpath(folder_paths.get_annotated_filepath(name))
-    if not any(os.path.commonpath([path, os.path.realpath(root())]) == os.path.realpath(root()) for root in ROOTS):
+    if not any(Path(path).is_relative_to(os.path.realpath(root())) for root in ROOTS):
         raise ValueError(f"{name} is outside the ComfyUI input, output and temp folders")
     if not os.path.isfile(path):
         raise FileNotFoundError(name)

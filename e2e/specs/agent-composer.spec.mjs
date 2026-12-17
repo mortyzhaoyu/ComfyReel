@@ -5,6 +5,7 @@ import { dropSkills, llmCalls, llmUser, openAgent, panel, prompt, say, settled, 
 import { OUT, T } from '../lib/env.mjs'
 import { fakeSeq, nodeOf, waitJob } from '../lib/fake.mjs'
 import { expect, test } from '../lib/fixtures.mjs'
+import { comfy, pruneItems } from '../lib/reel.mjs'
 
 const modeButton = (page) => page.locator('.cr-gen-bar .cr-gen-pick:not(.cr-agent-picked)')
 const chips = (page) => page.locator('.cr-composer .cr-gen-refs .cr-chip')
@@ -228,22 +229,32 @@ test('@ mentions pick canvas nodes, add them as chips and as references for the 
   await expect(chips(page)).toHaveCount(0)
 })
 
-test('selected canvas nodes show as chips; attach canvas media from the library and drop a node in', async ({ reel, page }) => {
+async function attachAsset(page, name) {
+  await page.locator('.cr-composer').getByTitle(T('director.attach')).click()
+  await page.locator('.cr-attach-menu button', { hasText: T('director.fromLibrary') }).click()
+  const dialog = page.locator('.cr-libdlg')
+  await expect(dialog.locator('.cr-libdlg-nav button[aria-pressed="true"]')).toHaveText(T('massets.saved'))
+  await expect(dialog.locator('.cr-libdlg-tabs button:not(.cr-chars-icon)')).toHaveText([T('massets.personal')])
+  await dialog.locator('.cr-assetgrid-card', { hasText: name }).locator('.cr-assetgrid-face').click()
+  await page.locator('.cr-asset-detail figcaption button', { hasText: T('massets.add') }).click()
+  await expect(dialog).toHaveCount(0)
+}
+
+const seedAsset = (id, name, kind, url, cover = url) =>
+  comfy('/api/comfyreel/media-assets', { method: 'POST', body: { items: [{ id, name, type: 'other', cover, items: [{ type: kind, data: { name, outputs: [url] }, addedAt: 1 }], created: Date.now() }] } })
+
+test('selected canvas nodes show as chips; attach a saved asset from the library and drop a node in', async ({ reel, page }) => {
   await reel.start()
-  const image = await reel.media('image', { name: `AGT素材 ${reel.tag}` })
+  const { url } = await reel.upload('image')
+  await seedAsset(`agt-${reel.tag}`, `AGT素材 ${reel.tag}`, 'image', url)
   const text = await reel.add('text', { name: `AGT拖入 ${reel.tag}`, text: '灯笼' })
   await openAgent(page)
   await reel.select(text)
   await expect(chips(page).filter({ hasText: `AGT拖入 ${reel.tag}` })).toBeVisible()
   await page.locator('.react-flow__pane').click({ position: { x: 300, y: 600 } })
   await expect(chips(page)).toHaveCount(0)
-  await page.locator('.cr-composer').getByTitle(T('director.attach')).click()
-  await page.locator('.cr-attach-menu button', { hasText: T('director.fromLibrary') }).click()
-  const pick = page.locator('.cr-library-pick')
-  await expect(pick.locator('h4')).toHaveText([T('director.subjects'), T('director.canvasMedia')])
-  await pick.locator('button', { hasText: `AGT素材 ${reel.tag}` }).click()
+  await attachAsset(page, `AGT素材 ${reel.tag}`)
   await expect(chips(page).filter({ hasText: `AGT素材 ${reel.tag}` }).locator('img')).toBeVisible()
-  await page.keyboard.press('Escape')
   await page.locator('.cr-composer').evaluate((el, id) => {
     const data = new DataTransfer()
     data.setData('application/x-comfyreel-ref', id)
@@ -256,7 +267,8 @@ test('selected canvas nodes show as chips; attach canvas media from the library 
   await turn(page, `AGT问候 拖入 ${reel.tag}`)
   const sent = await llmUser(`AGT问候 拖入 ${reel.tag}`)
   expect(sent).toContain(`[Referenced nodes: ${text} (text "AGT拖入 ${reel.tag}")]`)
-  expect(sent).not.toContain(image.id)
+  expect(sent).not.toContain(`AGT素材 ${reel.tag}`)
+  await pruneItems('media-assets', (item) => item.id !== `agt-${reel.tag}`)
 })
 
 test('attach local files: a text document, an image by paste, and unsupported files are refused', async ({ reel, page }) => {
@@ -292,7 +304,9 @@ test('skills from / and from the skill button ride along with the message', asyn
   await openAgent(page)
   await prompt(page).fill('/故事')
   const pop = page.locator('.cr-skill-pop')
-  await expect(pop.locator('.cr-skill-row')).toHaveCount(1)
+  await expect(pop.locator('.cr-skill-row')).toHaveCount(2)
+  await expect(pop.locator('.cr-skill-row').first()).toHaveClass(/is-active/)
+  await expect(pop.locator('.cr-skill-row').first()).toContainText('故事成短剧')
   await pop.getByRole('button', { name: T('skills.tab.mine') }).click()
   await pop.getByRole('button', { name: T('skills.tab.general') }).click()
   await prompt(page).press('Enter')
@@ -330,7 +344,7 @@ test('the agent picker lists providers and models and opens settings', async ({ 
   await pick.locator('.cr-model-item.is-active').click()
   await expect(pick).toHaveCount(0)
   await button.click()
-  await pick.getByRole('button', { name: T('bot.settings') }).click()
+  await pick.getByRole('button', { name: T('bot.settings'), exact: true }).click()
   await expect(page.locator('.cr-bot-settings')).toBeVisible()
 })
 
@@ -370,4 +384,17 @@ test('voice input records, transcribes on the fake and appends to the draft', as
   await page.evaluate(() => { window.denyMic = true })
   await mic.click()
   await expect(page.locator('.cr-composer .cr-notice.is-error')).toHaveText(T('agent.voice.denied'))
+})
+
+test('an asset that holds a video is attached as that video', async ({ reel, page }) => {
+  await reel.start()
+  const { url: image } = await reel.upload('image')
+  const { url: video } = await reel.upload('video')
+  const name = `AGT动作 ${reel.tag}`
+  await seedAsset(`agtv-${reel.tag}`, name, 'video', video, image)
+  await openAgent(page)
+  await attachAsset(page, name)
+  await turn(page, `AGT看片 ${reel.tag}`)
+  expect(await llmUser(`AGT看片 ${reel.tag}`)).toContain(`[Attached video 1 "${name}": not on the canvas — ${video}`)
+  await pruneItems('media-assets', (item) => item.id !== `agtv-${reel.tag}`)
 })

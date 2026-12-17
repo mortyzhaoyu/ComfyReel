@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { canvas, node } from '../__tests__/graph'
 import { defaultSettings } from './settings'
+import { isModelLoader, weightUsers } from './weights'
 
 const handlers = new Map<string, (data: unknown) => void>()
 const graphs: Record<string, Record<string, { class_type: string }>> = {}
@@ -20,7 +21,7 @@ vi.mock('../platform/comfy/queue', () => ({
   targetHosts: () => ['local'],
 }))
 
-const { isModelLoader, run, startJobs, useExecuting, useLoadingModels, weightUsers } = await import('./jobs')
+const { run, startJobs, useExecuting, useLoadingModels } = await import('./jobs')
 
 const settle = () => new Promise((r) => setTimeout(r, 0))
 const idOf = (graph: Record<string, { class_type: string }>, type: string) => Object.keys(graph).find((k) => graph[k].class_type === type)!

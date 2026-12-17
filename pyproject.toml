@@ -1,8 +1,8 @@
 [project]
 name = "ComfyReel"
 description = "ComfyReel: a professional-grade, open-source infinite canvas solution for creative work, built on ComfyUI"
-version = "1.9.0"
-license = {text = "MIT"}
+version = "1.10.0"
+license = {text = "GPL-3.0-only"}
 dependencies = ["cryptography", "vtracer"]
 
 [project.urls]

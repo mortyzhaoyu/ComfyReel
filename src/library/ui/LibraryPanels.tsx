@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 
 import { lang, t } from '../../platform/i18n'
 import { BASE } from '../../canvas/layout'
-import { addSubject, deleteVersion, listVersions, loadVersion, saveVersion, subjectLink, type Slot, type Subject, type SubjectKind, type VersionEntry } from '../library'
+import { deleteVersion, listVersions, loadVersion, saveVersion, subjectLink, type Slot, type Subject, type VersionEntry } from '../library'
 import type { Kind } from '../../generation/models'
 import { freeSpot } from '../../canvas/placement'
-import { currentOutput, persisted, useReel } from '../../canvas/store'
+import { persisted, useReel } from '../../canvas/store'
 import { placeCharacter } from '../characterGroup'
+import { markUsed } from '../recent'
 import { IconClose } from '../../ui/icons'
 
 const GAP = 40
@@ -14,6 +15,7 @@ const GAP = 40
 export function insertSubject(s: Subject, center: { x: number; y: number }, state?: string | null, pending?: Slot[]) {
   const { addNode, link, nodes } = useReel.getState()
   const target = nodes.find((n) => n.selected && n.type !== 'group')
+  void markUsed([s.id])
   if (s.kind === 'character' && !s.video) return void placeCharacter(s, center, target?.id, state, pending)
   const media: [Kind, string][] = [[s.video ? 'video' : 'image', s.video ?? s.image], ...(s.angles ?? []).map((a): [Kind, string] => ['image', a])]
   const height = media.length * (BASE + GAP) - GAP
@@ -22,32 +24,6 @@ export function insertSubject(s: Subject, center: { x: number; y: number }, stat
     const id = addNode(kind, { x: at.x, y: at.y + i * (BASE + GAP) }, { outputs: [src], name: i ? `${s.name} ${i + 1}` : s.name, prompt: s.description, ...(!i && { subject: subjectLink(s) }) })
     if (target) link(id, target.id)
   })
-}
-
-export function SaveSubject({ onDone }: { onDone: () => void }) {
-  const nodes = useReel((s) => s.nodes)
-  const source = nodes.find((n) => n.selected && n.type === 'image' && currentOutput(n))
-  const [name, setName] = useState('')
-  const [kind, setKind] = useState<SubjectKind>('character')
-  const [description, setDescription] = useState('')
-  if (!source) return <div className="cr-side-empty">{t('library.selectImage')}</div>
-  const save = async () => {
-    await addSubject({ name: name.trim() || source.data.name, kind, description: description.trim() || source.data.prompt, image: currentOutput(source)! })
-    onDone()
-  }
-  return (
-    <div className="cr-lib-form">
-      <img src={currentOutput(source)!} />
-      <input className="cr-side-search" placeholder={t('library.name')} value={name} onChange={(e) => setName(e.target.value)} />
-      <div className="cr-side-tabs">
-        {(['character', 'scene', 'prop'] as const).map((k) => (
-          <button key={k} className={k === kind ? 'is-active' : ''} onClick={() => setKind(k)}>{t(`library.kind.${k}`)}</button>
-        ))}
-      </div>
-      <textarea className="cr-side-search cr-lib-desc" placeholder={t('library.description')} value={description} onChange={(e) => setDescription(e.target.value)} />
-      <button className="cr-nt-apply" onClick={() => void save()}>{t('library.save')}</button>
-    </div>
-  )
 }
 
 export function VersionsPanel() {

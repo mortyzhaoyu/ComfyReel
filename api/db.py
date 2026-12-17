@@ -18,7 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from ._common import app_path
-from .db_migrations import migrate_folders
+from .db_migrations import add_folder_cover, migrate_folders
 
 
 class Base(DeclarativeBase):
@@ -131,6 +131,12 @@ class Subject(_Item, Base):
     folder: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
 
+class Asset(_Item, Base):
+    __tablename__ = "comfyreel_assets"
+
+    folder: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+
+
 class Folder(Base):
     """A folder of one library (its scope). It sits under another folder (parent), under one of the library's built-in roots (root), or at the top."""
     __tablename__ = "comfyreel_folders"
@@ -145,6 +151,7 @@ class Folder(Base):
     root:    Mapped[Optional[str]] = mapped_column(String, nullable=True)
     parent:  Mapped[Optional[str]] = mapped_column(String, nullable=True)
     name:    Mapped[str] = mapped_column(String, default="")
+    cover:   Mapped[Optional[str]] = mapped_column(String, nullable=True)
     pos:     Mapped[int] = mapped_column(Integer)
     created: Mapped[int] = mapped_column(Integer)
     updated: Mapped[int] = mapped_column(Integer)
@@ -190,6 +197,19 @@ class HistoryEntry(Base):
     created: Mapped[int] = mapped_column(Integer)
     rating:  Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     removed: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Upload(Base):
+    __tablename__ = "comfyreel_uploads"
+    __table_args__ = (Index("ix_comfyreel_uploads_user_seq", "user", "seq"), {"sqlite_autoincrement": True})
+
+    seq:     Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user:    Mapped[str] = mapped_column(String)
+    src:     Mapped[str] = mapped_column(String)
+    kind:    Mapped[str] = mapped_column(String)
+    name:    Mapped[str] = mapped_column(String, default="")
+    project: Mapped[str] = mapped_column(String, default="")
+    created: Mapped[int] = mapped_column(Integer)
 
 
 class CustomWorkflow(Base):
@@ -245,6 +265,7 @@ def _engine() -> Engine:
 
             Base.metadata.create_all(engine)
             migrate_folders(engine, path)
+            add_folder_cover(engine)
             _engines[path] = engine
         return engine
 

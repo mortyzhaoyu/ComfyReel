@@ -50,6 +50,10 @@ async def update_folder(request: web.Request) -> web.Response:
     try:
         if "root" in body or "parent" in body:
             return web.json_response(folder_store.move_folder(user, fid, *_place(body)))
+        if "cover" in body:
+            if not (body["cover"] is None or isinstance(body["cover"], str)):
+                raise bad_request("cover must be text or null")
+            return web.json_response(folder_store.set_cover(user, fid, body["cover"] or None))
         return web.json_response(folder_store.rename_folder(user, fid, _name(body)))
     except LookupError as e:
         return error(str(e), 404)

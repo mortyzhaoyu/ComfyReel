@@ -149,6 +149,7 @@
   "preset.hint.product_setting_sheet": "点击生成，基于当前图生成产品设定图；也可以只写文字",
   "ref.fromCanvas": "从画布选择",
   "ref.upload": "本地上传",
+  "ref.library": "资产库上传",
   "ref.tab.subjects": "主体库",
   "ref.tab.history": "生成历史",
   "ref.empty.subjects": "主体库还是空的",

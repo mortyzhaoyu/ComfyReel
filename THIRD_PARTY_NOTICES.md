@@ -1,6 +1,6 @@
 # Third-party notices
 
-ComfyReel is released under the MIT license (see `LICENSE`). The built front end in `dist/` bundles the following component under a different license.
+ComfyReel is released under the GNU General Public License v3.0 (see `LICENSE`). The built front end in `dist/` bundles the following component under a different license.
 
 ## elkjs
 

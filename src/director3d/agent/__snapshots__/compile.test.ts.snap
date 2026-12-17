@@ -105,7 +105,13 @@ exports[`compile: animation > writes camera keys and preset moves on the main tr
         "time": 10,
       },
     ],
+    "motionPath": undefined,
+    "motionPathEnd": undefined,
+    "motionPathId": undefined,
+    "motionPathOffset": undefined,
+    "motionPathStart": undefined,
     "name": "d3t.mainCamera",
+    "speedCurveSegments": undefined,
     "targetId": "director-main-camera",
   },
 ]

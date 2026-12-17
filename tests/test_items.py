@@ -46,6 +46,13 @@ async def test_every_collection_round_trips(bot_client, kind):
     assert await _list(bot_client, kind) == [{"id": "x1", "name": "One"}]
 
 
+async def test_media_assets_keep_their_folder_in_a_column(bot_client):
+    asset = {"id": "m1", "name": "Fox", "type": "other", "tags": ["character"], "items": [{"type": "image", "data": {"name": "Fox"}, "addedAt": 5}], "created": 5}
+    await _put(bot_client, "media-assets", {**asset, "folder": "f1"}, {"id": "m2", "name": "Loose", "items": []})
+    assert await _list(bot_client, "media-assets") == [{**asset, "folder": "f1"}, {"id": "m2", "name": "Loose", "items": []}]
+    assert item_store.list_items("default", "media-assets")[0]["folder"] == "f1"
+
+
 async def test_bad_bodies_and_kinds_are_rejected(bot_client):
     assert (await bot_client.post("/comfyreel/subjects", json={"items": {"id": "x"}})).status == 400
     assert (await _put(bot_client, "subjects", {"name": "no id"})).status == 400

@@ -1,11 +1,13 @@
 import { join } from 'node:path'
 
+import { context, pick, rightClick, selectMany } from '../lib/canvas.mjs'
 import { COMFY, OUT, T } from '../lib/env.mjs'
 import { fakeSeq, waitJob } from '../lib/fake.mjs'
 import { expect, test } from '../lib/fixtures.mjs'
-import { pruneItems } from '../lib/reel.mjs'
+import { comfy, pruneItems, readItems } from '../lib/reel.mjs'
 
 const dropSubjects = (part) => pruneItems('subjects', (s) => !JSON.stringify(s).includes(part))
+const dropAssets = (part) => pruneItems('media-assets', (a) => !JSON.stringify(a).includes(part))
 
 test('subject library: create with an image, smart views and description, edit, delete', async ({ reel, page }) => {
   const since = await fakeSeq()
@@ -35,7 +37,8 @@ test('subject library: create with an image, smart views and description, edit, 
   await dialog.locator('.cr-subj-foot .is-primary').click()
   const card = page.locator('.cr-lib-card', { hasText: `s-${reel.tag}` })
   await expect(card).toBeVisible()
-  await card.locator('button').first().click()
+  await card.hover()
+  await card.getByRole('button', { name: T('massets.edit'), exact: true }).click()
   await page.locator('.cr-subj .cr-subj-field input').fill(`t-${reel.tag}`)
   await page.locator('.cr-subj .cr-subj-foot .is-primary').click()
   const renamed = page.locator('.cr-lib-card', { hasText: `t-${reel.tag}` })
@@ -82,4 +85,89 @@ test('character studio: create from a description, edit, save and insert', async
   await page.goto('about:blank')
   await dropSubjects(reel.tag)
   await dropSubjects('林夏')
+})
+
+test('my characters: a character inserted on the canvas moves to the front', async ({ reel, page }) => {
+  await reel.start()
+  const { url } = await reel.upload('image')
+  const [older, newer] = [`old-${reel.tag}`, `new-${reel.tag}`]
+  const character = (name, created) => ({ id: name, name, kind: 'character', description: '', image: url, created })
+  await comfy('/api/comfyreel/subjects', { method: 'POST', body: { items: [character(older, 1000), character(newer, 2000)] } })
+  const order = async () => {
+    await page.getByRole('button', { name: T('studio.title'), exact: true }).first().click()
+    const chars = page.locator('.cr-chars')
+    await chars.locator(`[title="${T('chars.mode.grid')}"]`).click()
+    await expect(chars.locator('.cr-chars-card', { hasText: older })).toBeVisible()
+    return (await chars.locator('.cr-chars-grid').first().locator('.cr-chars-card span').allTextContents()).filter((n) => n.includes(reel.tag))
+  }
+  expect(await order()).toEqual([newer, older])
+  const before = (await reel.canvas()).nodes
+  await page.locator('.cr-chars-card', { hasText: older }).dblclick()
+  await reel.added(before)
+  await expect.poll(async () => (await readItems('subjects')).find((s) => s.id === older)?.used ?? 0).toBeGreaterThan(0)
+  expect(await order()).toEqual([older, newer])
+  await page.keyboard.press('Escape')
+  await page.flushCoverage()
+  await page.goto('about:blank')
+  await dropSubjects(reel.tag)
+})
+
+test('save to my assets: one node from its menu into a new folder, then a selection of three as three assets', async ({ reel, page }) => {
+  await reel.start()
+  const image = await reel.media('image', { name: `fox-${reel.tag}` })
+  await rightClick(reel, image.id)
+  await pick(page, T('context.saveAsset'))
+  const dialog = page.locator('.cr-save-asset')
+  await expect(dialog.locator('header')).toHaveText(T('massets.saveTitle'))
+  await expect(dialog.locator('.cr-asset-name input')).toHaveValue(`fox-${reel.tag}`)
+  await dialog.locator('.cr-asset-select').first().click()
+  const drop = page.locator('.cr-asset-drop')
+  await drop.locator('.cr-asset-folder-add').first().click()
+  await drop.locator('.cr-asset-newfolder input').fill(`f-${reel.tag}`)
+  await drop.locator('.cr-asset-newfolder input').press('Enter')
+  await drop.locator('.cr-asset-folder-name', { hasText: `f-${reel.tag}` }).click()
+  await expect(dialog.locator('.cr-asset-select').first()).toHaveText(`${T('massets.rootFolder')} / f-${reel.tag}`)
+  await dialog.locator('.is-primary').click()
+  await expect(dialog).toHaveCount(0)
+  const folder = (await comfy('/api/comfyreel/folders?scope=assets')).folders.find((f) => f.name === `f-${reel.tag}`)
+  const mine = async () => (await readItems('media-assets')).filter((a) => a.name.includes(reel.tag))
+  await expect.poll(async () => (await mine()).map((a) => [a.name, a.folder, a.items[0].type])).toEqual([[`fox-${reel.tag}`, folder.id, 'image']])
+
+  const audio = await reel.media('audio', { name: `wind-${reel.tag}` })
+  const text = await reel.add('text', { text: `snow ${reel.tag}`, name: `note-${reel.tag}` })
+  await selectMany(reel, [image.id, audio.id, text])
+  await page.locator('.cr-nt-btn', { hasText: T('selectionOps.save') }).click()
+  await expect(dialog.locator('.cr-asset-rename')).toHaveText([`fox-${reel.tag}`, `wind-${reel.tag}`, `note-${reel.tag}`])
+  await expect(dialog.locator('.cr-asset-pane small')).toHaveText(T('massets.picked', 3))
+  await dialog.locator('.is-primary').click()
+  await expect(dialog).toHaveCount(0)
+  await expect.poll(async () => (await mine()).length).toBe(4)
+  expect((await mine()).slice(0, 3).map((a) => [a.items[0].type, a.type, a.folder ?? null]).sort()).toEqual([['audio', 'other', null], ['image', 'other', null], ['text', 'other', null]])
+  await page.flushCoverage()
+  await page.goto('about:blank')
+  await dropAssets(reel.tag)
+  await comfy(`/api/comfyreel/folders/${folder.id}`, { method: 'DELETE' })
+})
+
+test('create subject from an image node prefills the picture and saves nothing by itself; audio can only be saved as an asset', async ({ reel, page }) => {
+  await reel.start()
+  const image = await reel.media('image', { name: `cat-${reel.tag}` })
+  const audio = await reel.media('audio')
+  const subjects = (await readItems('subjects')).length
+  await rightClick(reel, image.id)
+  await pick(page, T('context.createSubject'))
+  const dialog = page.locator('.cr-subj')
+  await expect(dialog.locator('header')).toContainText(T('subj.createTitle'))
+  await expect(dialog.locator('.cr-subj-slots img')).toHaveAttribute('src', (await reel.info(image.id)).output)
+  await expect(dialog.locator('.cr-subj-field input')).toHaveValue('')
+  await expect(dialog.locator('.cr-subj-foot .is-primary')).toBeDisabled()
+  await dialog.locator('.cr-subj-foot button', { hasText: T('ask.cancel') }).click()
+  await expect(page.locator('.cr-ask-dialog')).toContainText(T('subj.exitTitle'))
+  await page.getByRole('button', { name: T('subj.exit'), exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect((await readItems('subjects')).length).toBe(subjects)
+  expect(await readItems('media-assets').then((list) => list.filter((a) => a.name.includes(reel.tag)))).toEqual([])
+  await rightClick(reel, audio.id)
+  await expect(context(page).locator('.cr-menu-item', { hasText: T('context.saveAsset') })).toBeEnabled()
+  await expect(context(page).locator('.cr-menu-item', { hasText: T('context.createSubject') })).toBeDisabled()
 })

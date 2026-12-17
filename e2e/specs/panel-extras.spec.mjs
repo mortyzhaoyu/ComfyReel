@@ -5,6 +5,7 @@ import { OUT, T } from '../lib/env.mjs'
 import { byTitle, waitJob } from '../lib/fake.mjs'
 import { expect, test } from '../lib/fixtures.mjs'
 import { bar } from '../lib/gen.mjs'
+import { comfy, pruneItems } from '../lib/reel.mjs'
 
 const chip = (page, text) => page.locator('.cr-gen .cr-gen-refs .cr-chip', { hasText: text }).first()
 const icon = (page, title) => page.locator(`.cr-gen [title="${title}"]`).first()
@@ -69,6 +70,9 @@ test('scene preset on an image node, advanced settings and a reference picked fr
   await page.locator('.cr-ref-menu button', { hasText: T('ref.fromCanvas') }).click()
   await reel.node(src.id).click({ position: { x: 40, y: 40 } })
   await expect.poll(async () => (await reel.canvas()).links.some((l) => l.source === src.id && l.target === id)).toBe(true)
+  await expect(page.locator('.cr-gen .cr-gen-go')).toHaveAttribute('title', T('ref.pickBlocksSend'))
+  await page.locator('.cr-pick-banner .cr-pick-x').click()
+  await expect(page.locator('.cr-pick-banner')).toHaveCount(0)
   await reel.generate(id)
   const job = await waitJob(reel.tag)
   expect(job.classes).toContain('LoadImage')
@@ -96,6 +100,43 @@ test('mentions in the prompt box and a document attachment on a video', async ({
   await reel.generate(id)
   const job = await waitJob(src.token)
   expect(job.classes).toContain('MiniMaxH3ReferenceToVideo')
+})
+
+test('@ then assets references a saved asset: a linked node and a chip, and the same asset again reuses that node', async ({ reel, page }) => {
+  await reel.start()
+  const { url } = await reel.upload('image')
+  const name = `atref${reel.tag}`
+  const asset = (id, kind, data) => ({ id, name: id, type: 'other', cover: url, items: [{ type: kind, data, addedAt: 1 }], created: Date.now() })
+  await comfy('/api/comfyreel/media-assets', { method: 'POST', body: { items: [asset(name, 'image', { name, outputs: [url], prompt: 'a fox' }), asset(`note${reel.tag}`, 'text', { text: 'hi' })] } })
+  const id = await reel.add('image', { prompt: '', model: 'qwen-image-2.1', x: 900, y: 0 })
+  const refer = async () => {
+    await reel.select(id)
+    const box = page.locator('.cr-gen [contenteditable=true]').first()
+    await box.click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' @')
+    await page.locator('.cr-mention .cr-mention-assets').click()
+    const dialog = page.locator('.cr-assetpick')
+    await expect(dialog.locator('.cr-hist-head b')).toHaveText(T('massets.pickTitle'))
+    await expect(dialog.locator('.cr-assetgrid-card', { hasText: `note${reel.tag}` })).toHaveClass(/is-dim/)
+    await dialog.locator('.cr-assetgrid-card', { hasText: name }).locator('.cr-assetgrid-face').click()
+    await expect(dialog.locator('.cr-hist-foot .cr-hist-count')).toHaveText(T('massets.pickCount', 1, 9 - (await linked()).length))
+    await dialog.locator('.cr-hist-foot .is-primary', { hasText: T('massets.pickConfirm') }).click()
+    await expect(dialog).toHaveCount(0)
+  }
+  const linked = async () => {
+    const { nodes, links } = await reel.canvas()
+    return nodes.filter((n) => links.some((l) => l.source === n.id && l.target === id))
+  }
+  await refer()
+  await expect.poll(async () => (await linked()).map((n) => [n.type, n.output, n.name])).toEqual([['image', url, name]])
+  await expect.poll(() => prompt(reel, id)).toBe(` @${name} `)
+  await expect(page.locator('.cr-gen .cr-pchip-mention', { hasText: name })).toBeVisible()
+  const first = (await linked())[0].id
+  await refer()
+  await expect.poll(() => prompt(reel, id)).toBe(` @${name}  @${name} `)
+  expect((await linked()).map((n) => n.id)).toEqual([first])
+  await pruneItems('media-assets', (a) => !a.id.includes(reel.tag))
 })
 
 test('speech node: voice picker, pause and filler chips, text model picker on a text node', async ({ reel, page }) => {

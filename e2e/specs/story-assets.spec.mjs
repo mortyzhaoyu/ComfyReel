@@ -1,6 +1,7 @@
 import { T } from '../lib/env.mjs'
 import { waitJob } from '../lib/fake.mjs'
 import { expect, test } from '../lib/fixtures.mjs'
+import { pruneItems, readItems } from '../lib/reel.mjs'
 import { linkImage, openScript, savedWhere, scriptArgs, stage, until } from '../lib/story.mjs'
 
 const section = (page, kind) => page.locator('.cr-sc-assets-body section').filter({ has: page.locator('h4', { hasText: T(`shots.kind.${kind}`) }) })
@@ -76,6 +77,34 @@ test('pick a canvas picture, clear it, pick again and jump to it', async ({ reel
   await page.locator('.cr-sc-menu').getByRole('button', { name: T('shots.jump'), exact: true }).click()
   await expect(page.locator('.cr-sc-editor')).toBeHidden()
   await expect(reel.node(img)).toHaveClass(/selected/)
+})
+
+test('save an asset picture to my assets, then pick it from the asset library for another asset', async ({ reel, page }) => {
+  await reel.start()
+  const img = await linkImage(reel, `fox-pic-${reel.tag}`)
+  const id = await assetScript(reel)
+  await openScript(reel, id)
+  await stage(page, 1)
+  await cardMenu(page, '小狐狸', T('assetedit.selectImage'))
+  await dialog(page).locator('.cr-sc-grid button', { hasText: `fox-pic-${reel.tag}` }).click()
+  const bound = await until(reel, img, (n) => n.data.scriptRef === `${id}:c1`)
+  await cardMenu(page, '小狐狸', T('shots.saveSubject'))
+  const save = page.locator('.cr-save-asset')
+  await expect(save.locator('.cr-asset-name input')).toHaveValue('小狐狸')
+  await save.locator('.cr-asset-name input').fill(`fox-${reel.tag}`)
+  await save.locator('.is-primary').click()
+  await expect(save).toHaveCount(0)
+  await expect.poll(async () => (await readItems('media-assets')).filter((a) => a.name === `fox-${reel.tag}`).map((a) => [a.items[0].type, a.items[0].data.outputs]))
+    .toEqual([['image', bound.data.outputs]])
+
+  await cardMenu(page, '大狐狸', T('assetedit.selectImage'))
+  await dialog(page).locator('nav button', { hasText: T('shots.tab.library') }).click()
+  await dialog(page).locator('.cr-sc-libbar input').fill(`fox-${reel.tag}`)
+  await dialog(page).locator('.cr-sc-grid button', { hasText: `fox-${reel.tag}` }).click()
+  await expect(dialog(page)).toBeHidden()
+  const [pic] = await savedWhere(reel, (n) => n.data.scriptRef === `${id}:c2`)
+  expect(pic.data.outputs).toEqual([bound.data.outputs[0]])
+  await pruneItems('media-assets', (a) => a.name !== `fox-${reel.tag}`)
 })
 
 test('Escape on the picture preview closes only the preview', async ({ reel, page }) => {

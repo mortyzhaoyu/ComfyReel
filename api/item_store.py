@@ -14,10 +14,11 @@ COLLECTIONS = {
     "prompt-presets": (db.PromptPreset, True),
     "opening-presets": (db.OpeningPreset, False),
     "templates": (db.Template, True),
+    "media-assets": (db.Asset, True),
 }
 
 # fields of an item that live in columns of their own
-COLUMNS = {"subjects": ("kind", "folder")}
+COLUMNS = {"subjects": ("kind", "folder"), "media-assets": ("folder",)}
 
 
 def _read(row, columns: tuple[str, ...]) -> dict:

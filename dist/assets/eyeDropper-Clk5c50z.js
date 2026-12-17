@@ -1,0 +1,1 @@
+var e=()=>`EyeDropper`in window;async function t(){try{return(await new window.EyeDropper().open()).sRGBHex.toLowerCase()}catch{return null}}export{t as n,e as t};

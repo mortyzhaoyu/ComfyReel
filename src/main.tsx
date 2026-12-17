@@ -7,7 +7,8 @@ import './styles/tokens.css'
 import './styles/app.css'
 
 await initLocale()
-const { App } = await import('./App')
+const [{ App }, { importSubjects }] = await Promise.all([import('./App'), import('./library/assets')])
+await importSubjects().catch(() => null)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

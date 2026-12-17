@@ -1,6 +1,6 @@
 from aiohttp import web
 
-from . import item_store
+from . import item_store, subject_import
 from ._common import bad_request, json_body, request_user, routes
 
 KIND = "{kind:" + "|".join(item_store.COLLECTIONS) + "}"
@@ -25,6 +25,16 @@ async def put_items(request: web.Request) -> web.Response:
     user = request_user(request)
     item_store.put_items(user, request.match_info["kind"], _items(await json_body(request)))
     return web.json_response({"ok": True})
+
+
+@routes.post("/comfyreel/media-assets/import-subjects")
+async def import_subjects(request: web.Request) -> web.Response:
+    user = request_user(request)
+    body = await json_body(request)
+    names = [body.get("folders"), body.get("tags")]
+    if not all(isinstance(x, dict) and all(isinstance(v, str) for v in x.values()) for x in names):
+        raise bad_request("folders and tags must map names to text")
+    return web.json_response({"moved": subject_import.import_subjects(user, *names)})
 
 
 @routes.delete(f"/comfyreel/{KIND}/{{iid}}")

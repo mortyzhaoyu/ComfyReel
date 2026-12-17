@@ -64,4 +64,4 @@ pip install -r ComfyReel/requirements.txt
 
 ## 许可证
 
-MIT
+[GPL-3.0](LICENSE)

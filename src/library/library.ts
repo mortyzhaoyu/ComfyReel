@@ -22,6 +22,7 @@ export interface Subject extends StateLook {
   kind: SubjectKind
   description: string
   created: number
+  used?: number
   states?: SubjectState[]
   attrs?: Attrs
   folder?: string
@@ -81,7 +82,7 @@ export function castVoice(own: { voice?: string; voiceRef?: string }, link: Subj
 
 export const useLibrary = create<{ subjects: Subject[] }>(() => ({ subjects: [] }))
 
-const KINDS: SubjectKind[] = ['character', 'scene', 'prop', 'effect', 'other', 'none']
+export const SUBJECT_KINDS: SubjectKind[] = ['character', 'scene', 'prop', 'effect', 'other', 'none']
 
 const named = <T extends { id?: unknown; name?: unknown }>(x: T, i: number) => ({
   ...x,
@@ -94,7 +95,7 @@ function subjectOf(raw: Partial<Subject>, i: number): Subject {
   return {
     ...s,
     image: typeof s.image === 'string' ? s.image : '',
-    kind: KINDS.includes(s.kind!) ? s.kind! : 'other',
+    kind: SUBJECT_KINDS.includes(s.kind!) ? s.kind! : 'other',
     description: typeof s.description === 'string' ? s.description : '',
     created: typeof s.created === 'number' ? s.created : 0,
     ...(s.states && {
@@ -110,16 +111,16 @@ export async function loadSubjects() {
   useLibrary.setState({ subjects: list.map(subjectOf) })
 }
 
-async function saveSubjects(subjects: Subject[]) {
+export async function saveSubjects(subjects: Subject[]) {
   const before = useLibrary.getState().subjects
   useLibrary.setState({ subjects })
   await syncItems('subjects', before, subjects)
 }
 
-export async function addSubjects(parts: Omit<Subject, 'id' | 'created'>[]): Promise<string[]> {
+async function addSubjects(parts: Omit<Subject, 'id' | 'created'>[]): Promise<string[]> {
   await loadSubjects()
   const now = Date.now()
-  const added = parts.map((part) => ({ ...part, id: shortId(), created: now }))
+  const added = parts.map(({ used: _, ...part }) => ({ ...part, id: shortId(), created: now }))
   await saveSubjects([...added, ...useLibrary.getState().subjects])
   return added.map((s) => s.id)
 }
@@ -128,14 +129,14 @@ export const addSubject = async (part: Omit<Subject, 'id' | 'created'>): Promise
 
 export const removeSubject = (id: string) => removeSubjects([id])
 
-export async function updateSubjects(ids: string[], fn: (s: Subject) => Subject) {
+async function updateSubjects(ids: string[], fn: (s: Subject) => Subject) {
   await loadSubjects()
   await saveSubjects(useLibrary.getState().subjects.map((s) => (ids.includes(s.id) ? fn(s) : s)))
 }
 
 export const updateSubject = (id: string, fn: (s: Subject) => Subject) => updateSubjects([id], fn)
 
-export async function removeSubjects(ids: string[]) {
+async function removeSubjects(ids: string[]) {
   await saveSubjects(useLibrary.getState().subjects.filter((s) => !ids.includes(s.id)))
 }
 

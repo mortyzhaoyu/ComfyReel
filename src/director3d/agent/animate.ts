@@ -105,6 +105,10 @@ export function animateCamera(scope: Scope, cmd: Command, i: number) {
     }
     interpolation = move.interpolation
   }
-  track.keyframes = keys
-  track.interpolation = interpolation
+  const segments = track.speedCurveSegments?.filter((s) => s.propertyKey !== 'position')
+  c.animation.motionPaths = c.animation.motionPaths.filter((p) => p.id !== track.motionPathId)
+  Object.assign(track, {
+    keyframes: keys, interpolation, speedCurveSegments: segments?.length ? segments : undefined,
+    motionPathId: undefined, motionPathStart: undefined, motionPathEnd: undefined, motionPathOffset: undefined, motionPath: undefined,
+  })
 }

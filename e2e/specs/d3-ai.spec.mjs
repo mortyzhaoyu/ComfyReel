@@ -99,6 +99,23 @@ test('AI camera move writes keyframes from the agent reply, and a bad reply repo
   }, { interpolation: 'linear', times: [0, 1.5, 3], fov: 80, y: 0.3, active: true })
 })
 
+test('AI camera move drops the path a preset camera move bound', async ({ reel, page }) => {
+  const { id } = await director(reel)
+  await openNav(page, 'scene')
+  await treeRow(page, T('d3.cameraLabel', 1)).click()
+  await page.locator('.d3-tabs button', { hasText: T('d3t.tabMotion') }).click()
+  await page.locator('.d3t-wide', { hasText: T('d3t.cameraMoves') }).click()
+  await page.locator('.d3t-move-menu div').filter({ has: page.locator('.d3t-menu-title', { hasText: T('d3t.replaceMove') }) }).locator('.cr-menu-item', { hasText: new RegExp(`^${T('d3t.move.orbit')}$`) }).click()
+  await saved(reel, id, (c) => [!!c.animation.cameraTracks[0].motionPathId, c.animation.motionPaths.length], [true, 1])
+  await expect(page.locator('.d3t-path')).toBeVisible()
+  await page.locator('.d3m-ai-btn').click()
+  await page.locator('.d3m-ai textarea').fill(`D3AI 缓慢推近 ${reel.tag}`)
+  await page.locator('.d3m-ai .d3-primary').click()
+  await expect(page.locator('.d3-toast')).toHaveText(T('d3m.ai.success'), { timeout: 30000 })
+  await saved(reel, id, (c) => [c.animation.cameraTracks[0].motionPathId ?? null, c.animation.motionPaths.length, c.animation.cameraTracks[0].keyframes.map((k) => k.time)], [null, 0, [0, 1.5, 3]])
+  await expect(page.locator('.d3t-path')).toHaveCount(0)
+})
+
 test('panorama: local upload, panorama to 3D mesh job, AI panorama job and unlink', async ({ reel, page }) => {
   const { id } = await director(reel)
   await openNav(page, 'panorama')

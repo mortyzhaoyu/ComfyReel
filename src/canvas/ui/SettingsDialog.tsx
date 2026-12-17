@@ -10,6 +10,7 @@ export function SettingsDialog() {
   const open = useUi((s) => s.settings)
   const comfyGestures = useUi((s) => s.comfyGestures)
   const hoverPlay = useUi((s) => s.hoverPlay)
+  const edgeFlow = useUi((s) => s.edgeFlow)
   const toggle = useUi((s) => s.toggle)
   const close = () => useUi.setState({ settings: false })
   useEscape(close, open)
@@ -21,6 +22,7 @@ export function SettingsDialog() {
         <div className="cr-form">
           <PrefSwitch title={t('controls.comfyGestures')} desc={t('settings.comfyGesturesHint')} checked={comfyGestures} onChange={() => toggle('comfyGestures')} />
           <PrefSwitch title={t('controls.hoverPlay')} desc={t('settings.hoverPlayHint')} checked={hoverPlay} onChange={() => toggle('hoverPlay')} />
+          <PrefSwitch title={t('controls.edgeFlow')} desc={t('settings.edgeFlowHint')} checked={edgeFlow} onChange={() => toggle('edgeFlow')} />
           <DefaultResolution />
           <LanguageSeg />
         </div>

@@ -41,6 +41,7 @@ export function describe(n: ReelNode) {
     group: n.parentId,
     prompt: data.prompt || undefined,
     text: data.text ? data.text.slice(0, TEXT_LIMIT) : undefined,
+    text_length: data.text?.length > TEXT_LIMIT ? data.text.length : undefined,
     model: n.type === 'group' || n.type === 'custom' ? undefined : data.model,
     settings: n.type === 'group' || n.type === 'text' || n.type === 'custom' ? undefined : data.settings,
     action: n.type === 'custom' ? n.data.action ?? null : undefined,

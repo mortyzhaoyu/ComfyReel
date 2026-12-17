@@ -8,7 +8,7 @@ import { JSON_ONLY_SYSTEM } from './import/prompt'
 import { mainCamera, type CameraKey, type CameraTrack, type Composition, type Interpolation, type Vec3 } from './model'
 import { sceneRevision, summarizeScene } from './revision'
 import { scene, useDirector } from './store'
-import { ensureTrack, replaceTrack } from './trackEdit'
+import { ensureTrack, replaceTrack, withTimeline } from './trackEdit'
 import { upsertKey } from './timeline'
 
 export const RULES = fill(cameraMove)
@@ -54,5 +54,5 @@ export async function aiCameraMove(prompt: string, cameraName: string) {
   let keyframes: CameraKey[] = []
   for (const k of keys) keyframes = upsertKey(keyframes, k)
   const next: CameraTrack = { ...(track as CameraTrack), keyframes, interpolation, motionPathId: undefined, motionPath: undefined }
-  commit(replaceTrack(base, 'camera', next))
+  commit(replaceTrack(withTimeline(base, { motionPaths: base.animation.motionPaths.filter((p) => p.id !== track.motionPathId) }), 'camera', next))
 }

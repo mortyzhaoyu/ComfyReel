@@ -8,6 +8,7 @@ from conftest import SENT, write_settings
 from ComfyReel.api import chat_store, mcp_commands
 from ComfyReel.bot import bot_asks
 from ComfyReel.api.bot_turns import ACTIVE_TURNS, _TurnState
+from ComfyReel.api.mcp_tools import canvas
 from ComfyReel.bot.guide import CORE_MCP_TOOLS
 from ComfyReel.bot.providers import TurnHandle
 
@@ -120,6 +121,21 @@ async def test_read_screenplay_takes_an_optional_section(bot_client):
     commands = await _answer_commands(bot_client, lambda c: {"ok": True, "result": {"text": "x" * 5000}})
     assert commands[0]["args"] == {"id": "s-1", "section": "Outline"}
     assert "x" * 5000 in (await (await call).json())["result"]["content"][0]["text"]
+
+
+async def test_read_script_takes_optional_shots_and_get_canvas_optional_ids(bot_client):
+    tools = {t["name"]: t for t in (await (await bot_client.post("/comfyreel/mcp", json=_rpc("tools/list"))).json())["result"]["tools"]}
+    assert tools["read_script"]["inputSchema"]["required"] == ["id"]
+    assert tools["read_script"]["inputSchema"]["properties"]["shots"]["type"] == "array"
+    assert tools["get_canvas"]["inputSchema"]["required"] == []
+    assert tools["get_canvas"]["inputSchema"]["properties"]["ids"]["type"] == "array"
+    assert "read_script" in tools["get_canvas"]["description"] and "read_script" in tools["read_screenplay"]["description"]
+    assert "read_script" in canvas.RESENDABLE
+    await _open_page(bot_client)
+    call = asyncio.create_task(bot_client.post("/comfyreel/mcp", json=_rpc("tools/call", {"name": "read_script", "arguments": {"id": "s-1", "shots": ["2"]}})))
+    commands = await _answer_commands(bot_client, lambda c: {"ok": True, "result": {"shots": [{"number": 2}]}})
+    assert (commands[0]["action"], commands[0]["args"]) == ("read_script", {"id": "s-1", "shots": ["2"]})
+    assert '"number": 2' in (await (await call).json())["result"]["content"][0]["text"]
 
 
 async def test_write_screenplay_places_a_new_section_after_another(bot_client):
@@ -298,3 +314,13 @@ async def test_no_open_page_fails_at_once(bot_client):
         assert "open it in a browser tab" in str(e)
     else:
         raise AssertionError("expected an error")
+
+
+async def test_read_text_takes_an_optional_offset(bot_client):
+    tools = {t["name"]: t for t in (await (await bot_client.post("/comfyreel/mcp", json=_rpc("tools/list"))).json())["result"]["tools"]}
+    assert tools["read_text"]["inputSchema"]["required"] == ["id"]
+    await _open_page(bot_client)
+    call = asyncio.create_task(bot_client.post("/comfyreel/mcp", json=_rpc("tools/call", {"name": "read_text", "arguments": {"id": "t-1", "offset": 6000}})))
+    commands = await _answer_commands(bot_client, lambda c: {"ok": True, "result": {"text": "x" * 6000, "next_offset": 12000}})
+    assert (commands[0]["action"], commands[0]["args"]) == ("read_text", {"id": "t-1", "offset": 6000})
+    assert "x" * 6000 in (await (await call).json())["result"]["content"][0]["text"]

@@ -9,7 +9,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 COMFY = next(p for p in REPO.parents if (p / "comfy").is_dir() and (p / "requirements.txt").is_file())
-SKIP = {"tests", "scripts", "node_modules", "dist", "research", ".worktrees", ".git", "__pycache__"}
+SKIP = {"tests", "scripts", "node_modules", "dist", "research", ".worktrees", ".git", ".out", "__pycache__"}
 DISTRIBUTIONS = packages_distributions()
 
 
@@ -28,18 +28,18 @@ def requirements(path: Path) -> set[str]:
 
 def imports() -> dict[str, set[str]]:
     found: dict[str, set[str]] = {}
-    for path in REPO.rglob("*.py"):
-        if SKIP.intersection(path.relative_to(REPO).parts):
-            continue
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), str(path))):
-            if isinstance(node, ast.Import):
-                names = [a.name for a in node.names]
-            elif isinstance(node, ast.ImportFrom) and node.level == 0:
-                names = [node.module]
-            else:
-                continue
-            for name in names:
-                found.setdefault(name.split(".")[0], set()).add(str(path.relative_to(REPO)))
+    for root, dirs, files in REPO.walk():
+        dirs[:] = [d for d in dirs if d not in SKIP]
+        for path in (root / f for f in files if f.endswith(".py")):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), str(path))):
+                if isinstance(node, ast.Import):
+                    names = [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                    names = [node.module]
+                else:
+                    continue
+                for name in names:
+                    found.setdefault(name.split(".")[0], set()).add(str(path.relative_to(REPO)))
     return found
 
 

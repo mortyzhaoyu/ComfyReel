@@ -64,4 +64,4 @@ The speech-denoise network in `nodes/vendor/mossformer2/` is ported from [Cleare
 
 ## License
 
-MIT
+[GPL-3.0](LICENSE)
